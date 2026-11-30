@@ -60,6 +60,9 @@ const authLimiter = rateLimit({
 
 const SECRET_KEY = process.env.JWT_SECRET;
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+// Sender for transactional email. vesselclassfinder.com is verified in Resend; replies go to a real inbox.
+const EMAIL_FROM = process.env.EMAIL_FROM || "VesselClassFinder <hello@vesselclassfinder.com>";
+const EMAIL_REPLY_TO = process.env.EMAIL_REPLY_TO || "konstantinos@wearefabbrik.com";
 
 // Public URL of this API (where the /verify link points) and of the marketing site.
 const APP_URL = (process.env.APP_URL || "https://vessel-class-finder-production.up.railway.app").replace(/\/$/, "");
@@ -189,7 +192,8 @@ async function sendVerificationEmail(email, token) {
     const verifyUrl = `${APP_URL}/verify?token=${encodeURIComponent(token)}`;
     try {
         await resend.emails.send({
-            from: "VesselClassFinder <konstantinos@wearefabbrik.com>",
+            from: EMAIL_FROM,
+            replyTo: EMAIL_REPLY_TO,
             to: email,
             subject: "Confirm your email to activate your VesselClassFinder account",
             html: `<!DOCTYPE html>
@@ -578,7 +582,8 @@ async function sendUsageAlert(userId, month, level, { plan, limit }) {
             ? `<a href="mailto:info@wearefabbrik.com?subject=Vessel%20Class%20Finder%20-%20Enterprise" style="display:inline-block;background:#3b82f6;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Talk to us about Enterprise →</a>`
             : `<a href="${UPGRADE_URL}" style="display:inline-block;background:#3b82f6;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Upgrade my plan →</a>`;
         await resend.emails.send({
-            from: "VesselClassFinder <konstantinos@wearefabbrik.com>",
+            from: EMAIL_FROM,
+            replyTo: EMAIL_REPLY_TO,
             to: email,
             subject: heading,
             html: emailShell(`

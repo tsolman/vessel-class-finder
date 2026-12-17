@@ -79,14 +79,14 @@ ${ld}
 
 <nav>
   <div class="nav-inner">
-    <a href="/" class="logo">vessel<span>class</span>finder</a>
+    <a href="/" class="logo">Vessel Class Finder</a>
     <ul>
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
       <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
-      <li class="nav-secondary"><a href="/blog/">Blog</a></li>
+      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
       <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
-      <li><a href="/#api">API</a></li>
-      <li><a href="/#pricing">Pricing</a></li>
+      <li class="nav-optional"><a href="/#api">API</a></li>
+      <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
       <li><a href="/#signup" class="nav-account">Get API key</a></li>
     </ul>
   </div>
@@ -104,7 +104,7 @@ ${body}
 
 <footer>
   <div>
-    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/mcp.html">MCP server for Claude</a> &middot; ${useCases.map((u) => `<a href="/use-cases/${u.slug}.html">${esc(u.h1)}</a>`).join(" &middot; ")}</p>
+    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/blog/">Guides</a> &middot; <a href="/mcp.html">MCP server for Claude</a> &middot; ${useCases.map((u) => `<a href="/use-cases/${u.slug}.html">${esc(u.h1)}</a>`).join(" &middot; ")}</p>
     <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a> &middot; <a href="/terms.html">Terms &amp; Privacy</a></p>
   </div>
 </footer>

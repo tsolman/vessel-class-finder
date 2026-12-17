@@ -70,6 +70,11 @@
             "@type": "Question",
             "name": "How much does the vessel classification API cost?",
             "acceptedAnswer": { "@type": "Answer", "text": "The free tier includes 100 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime; for Enterprise contact info@wearefabbrik.com." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I check class status from Claude or other AI assistants?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Vessel Class Finder is also a remote MCP server. Add https://vessel-class-finder-production.up.railway.app/mcp as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, \"Is IMO 9321483 in class?\". Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. Setup steps: https://vesselclassfinder.com/mcp.html" }
           }
         ]
       }
@@ -164,6 +169,7 @@
       margin: 0 auto 32px;
     }
     .cta-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .hero .mcp-note { font-size: 14px; max-width: 560px; margin: 20px auto 0; }
     .btn {
       display: inline-block;
       padding: 12px 28px;
@@ -539,6 +545,7 @@
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
       <li><a href="#faq">FAQ</a></li>
       <li class="nav-secondary"><a href="/blog/">Blog</a></li>
+      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
       <li class="nav-secondary"><a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a></li>
       <li><a href="#signup" id="nav-account" class="nav-account" onclick="navAccount(event)">Log in</a></li>
     </ul>
@@ -564,6 +571,7 @@
       <a href="#signup" class="btn btn-primary">Get Free API Key</a>
       <a href="#api" class="btn btn-secondary">View Docs</a>
     </div>
+    <p class="mcp-note">Using Claude or another AI assistant? <a href="/mcp.html">Add the MCP connector</a> and ask about any ship by IMO number. No key needed for single lookups.</p>
 
 
     <div class="code-block">
@@ -707,6 +715,7 @@
       <pre></pre>
     </div>
     <p class="snippet-note">Log in to see these examples with your own API key filled in.</p>
+    <p class="snippet-note">Prefer to ask an AI assistant? The same data is available as a remote MCP server at <code>/mcp</code> for Claude, Claude Code, Cursor and other MCP clients. <a href="/mcp.html">Setup guide</a>.</p>
   </div>
 </section>
 
@@ -789,6 +798,10 @@
       <details>
         <summary>How much does the vessel classification API cost?</summary>
         <p>The free tier includes 100 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime from your account; for Enterprise contact <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p>
+      </details>
+      <details>
+        <summary>Can I check class status from Claude or other AI assistants?</summary>
+        <p>Yes. Vessel Class Finder is also a remote MCP server. Add <code>https://vessel-class-finder-production.up.railway.app/mcp</code> as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, &ldquo;Is IMO 9321483 in class?&rdquo;. Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. See the <a href="/mcp.html">MCP setup guide</a>.</p>
       </details>
     </div>
   </div>
@@ -1288,7 +1301,7 @@ demoFromLink();
 
 <footer>
   <div class="container">
-    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/use-cases/sanctions-kyc-screening.html">Sanctions &amp; KYC</a> &middot; <a href="/use-cases/charter-vetting.html">Charter vetting</a> &middot; <a href="/use-cases/marine-insurance.html">Marine insurance</a></p>
+    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/mcp.html">MCP server for Claude</a> &middot; <a href="/use-cases/sanctions-kyc-screening.html">Sanctions &amp; KYC</a> &middot; <a href="/use-cases/charter-vetting.html">Charter vetting</a> &middot; <a href="/use-cases/marine-insurance.html">Marine insurance</a></p>
     <p><a href="https://www.producthunt.com/products/vessel-class-finder?utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-vessel-class-finder" target="_blank" rel="noopener" onclick="window.vcfTrack('producthunt_badge_clicked', { where: 'footer' })">Vessel Class Finder on Product Hunt</a> &middot; <a href="https://peerpush.com/p/vessel-class-finder" target="_blank" rel="noopener" onclick="window.vcfTrack('peerpush_link_clicked', { where: 'footer' })">Listed on PeerPush</a></p>
     <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a> &middot; <a href="/terms.html">Terms & Privacy</a></p>
   </div>

@@ -71,7 +71,7 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
 process.env.STRIPE_PRICE_STARTER = "price_starter";
 process.env.STRIPE_PRICE_PRO = "price_pro";
 
-const { app, pruneOldUsage } = await import("./server.js");
+const { app, pruneOldUsage, requestLog } = await import("./server.js");
 import request from "supertest";
 import bcrypt from "bcryptjs";
 
@@ -83,7 +83,12 @@ function mockAuthMiddleware() {
   });
 }
 
+// request_log writes are fire-and-forget pool.query calls; stub the sink so they don't
+// consume queued mockQuery results. Attribution tests read the rows from this spy.
+let logWrites;
+
 beforeEach(() => {
+  logWrites = vi.spyOn(requestLog, "write").mockImplementation(() => {});
   mockQuery.mockReset();
   mockSendEmail.mockClear();
   mockCapture.mockClear();
@@ -720,6 +725,16 @@ describe("pruneOldUsage", () => {
     expect(mockQuery.mock.calls[0][1]).toEqual([12]);
   });
 
+  it("deletes request_log rows older than 90 days", async () => {
+    mockQuery.mockResolvedValueOnce({ rowCount: 0 });
+    mockQuery.mockResolvedValueOnce({ rowCount: 5 });
+
+    await pruneOldUsage();
+
+    expect(mockQuery.mock.calls[1][0]).toMatch(/DELETE FROM request_log WHERE created_at </);
+    expect(mockQuery.mock.calls[1][1]).toEqual([90]);
+  });
+
   it("never throws when the database errors", async () => {
     mockQuery.mockRejectedValueOnce(new Error("db down"));
     await expect(pruneOldUsage()).resolves.toBeUndefined();
@@ -1155,6 +1170,210 @@ describe("POST /mcp (remote MCP)", () => {
   it("rejects GET with 405 (stateless server)", async () => {
     const res = await request(app).get("/mcp");
     expect(res.status).toBe(405);
+  });
+});
+
+describe("request attribution", () => {
+  const SECRET = "placeholder-proxy-secret";
+  const rows = () => logWrites.mock.calls.map(([row]) => row);
+  const lastRow = async () => {
+    await vi.waitFor(() => expect(logWrites).toHaveBeenCalled());
+    return rows().at(-1);
+  };
+  const events = () => mockCapture.mock.calls.map(([c]) => c);
+  const lookup = () => {
+    mockAuthMiddleware();
+    mockUsageUnderLimit();
+    mockQuery.mockResolvedValueOnce({ rows: [{ imo: 1234567 }] });
+  };
+
+  beforeEach(() => { process.env.RAPIDAPI_PROXY_SECRET = SECRET; });
+  afterEach(() => {
+    delete process.env.RAPIDAPI_PROXY_SECRET;
+    delete process.env.IP_HASH_SALT;
+    delete process.env.ADMIN_API_KEY;
+  });
+
+  it("logs normal x-api-key calls as channel rest with the user id", async () => {
+    lookup();
+    const res = await request(app).post("/vessels").set("x-api-key", VALID_API_KEY).send({ imos: [1234567, 7654321] });
+    expect(res.status).toBe(200);
+    const row = await lastRow();
+    expect(row).toMatchObject({ channel: "rest", user_id: 1, imo_count: 2, status: 200 });
+    expect(row.rapidapi_user).toBeUndefined();
+  });
+
+  it("logs refused requests too, without counting lookups", async () => {
+    const res = await request(app).post("/vessels").send({ imos: [1234567] });
+    expect(res.status).toBe(403);
+    expect(await lastRow()).toMatchObject({ channel: "rest", user_id: null, status: 403 });
+    expect((await lastRow()).imo_count).toBeUndefined();
+  });
+
+  it("records RapidAPI subscriber and plan when the proxy secret matches, and still charges the shared account", async () => {
+    lookup();
+    const res = await request(app)
+      .post("/vessels")
+      .set("x-api-key", VALID_API_KEY)
+      .set("X-RapidAPI-Proxy-Secret", SECRET)
+      .set("X-RapidAPI-User", "alice")
+      .set("X-RapidAPI-Subscription", "pro")
+      .send({ imos: [1234567] });
+
+    expect(res.status).toBe(200);
+    // Auth and billing unchanged: the key is looked up and the key's account is charged.
+    expect(mockQuery.mock.calls[0][1]).toEqual([VALID_API_KEY]);
+    expect(mockQuery.mock.calls[2][0]).toMatch(/INSERT INTO api_usage/);
+    expect(mockQuery.mock.calls[2][1][0]).toBe(1);
+    expect(await lastRow()).toMatchObject({ channel: "rapidapi", user_id: 1, rapidapi_user: "alice", rapidapi_plan: "PRO", imo_count: 1 });
+    expect(events()).toEqual([{
+      distinctId: "rapidapi:alice",
+      event: "api_lookup",
+      properties: { imos: 1, found: 1, channel: "rapidapi", plan: "PRO", account_plan: "free", source: "api" },
+    }]);
+  });
+
+  it("does not let a matching proxy secret replace the API key", async () => {
+    const res = await request(app)
+      .post("/vessels")
+      .set("X-RapidAPI-Proxy-Secret", SECRET)
+      .set("X-RapidAPI-User", "alice")
+      .send({ imos: [1234567] });
+    expect(res.status).toBe(403);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("ignores X-RapidAPI-User when the proxy secret is wrong", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    lookup();
+    const res = await request(app)
+      .post("/vessels")
+      .set("x-api-key", VALID_API_KEY)
+      .set("X-RapidAPI-Proxy-Secret", "wrong-secret")
+      .set("X-RapidAPI-User", "mallory")
+      .send({ imos: [1234567] });
+
+    expect(res.status).toBe(200);
+    const row = await lastRow();
+    expect(row.channel).toBe("rest");
+    expect(row.rapidapi_user).toBeUndefined();
+    expect(events()[0].distinctId).toBe("1");
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/does not match/));
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/wrong-secret/);
+    warn.mockRestore();
+  });
+
+  it("ignores RapidAPI headers when RAPIDAPI_PROXY_SECRET is unset", async () => {
+    delete process.env.RAPIDAPI_PROXY_SECRET;
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mockAuthMiddleware();
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 3 }] });
+    await request(app).get("/usage").set("x-api-key", VALID_API_KEY)
+      .set("X-RapidAPI-Proxy-Secret", SECRET).set("X-RapidAPI-User", "alice");
+    expect(await lastRow()).toMatchObject({ channel: "rest", user_id: 1 });
+    warn.mockRestore();
+  });
+
+  it("hashes the first X-Forwarded-For IP with the salt and never stores the raw IP", async () => {
+    process.env.IP_HASH_SALT = "placeholder-salt";
+    lookup();
+    await request(app).post("/vessels").set("x-api-key", VALID_API_KEY)
+      .set("X-Forwarded-For", "203.0.113.7, 10.0.0.1").send({ imos: [1234567] });
+
+    const row = await lastRow();
+    const { createHash } = await import("crypto");
+    expect(row.ip_hash).toBe(createHash("sha256").update("placeholder-salt203.0.113.7").digest("hex"));
+    expect(JSON.stringify(row)).not.toMatch(/203\.0\.113\.7/);
+  });
+
+  it("stores no ip_hash when IP_HASH_SALT is unset", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    lookup();
+    await request(app).post("/vessels").set("x-api-key", VALID_API_KEY)
+      .set("X-Forwarded-For", "203.0.113.7").send({ imos: [1234567] });
+    expect((await lastRow()).ip_hash).toBeNull();
+    vi.mocked(console.warn).mockRestore();
+  });
+
+  it("keeps /vessels working when the request_log insert fails", async () => {
+    logWrites.mockRestore();
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    lookup();
+    mockQuery.mockRejectedValueOnce(new Error("relation request_log does not exist"));
+
+    const res = await request(app).post("/vessels").set("x-api-key", VALID_API_KEY).send({ imos: [1234567] });
+
+    expect(res.status).toBe(200);
+    await vi.waitFor(() => expect(mockQuery.mock.calls.some(([sql]) => /INSERT INTO request_log/.test(sql))).toBe(true));
+    await vi.waitFor(() => expect(err).toHaveBeenCalled());
+    err.mockRestore();
+  });
+
+  it("keeps /mcp working when the request_log insert fails", async () => {
+    logWrites.mockRestore();
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockQuery.mockResolvedValueOnce({ rows: [{ imo: "9321483", class: "ABS", status: "Delivered" }] });
+    mockQuery.mockRejectedValueOnce(new Error("db down"));
+
+    const res = await request(app).post("/mcp")
+      .set("Accept", "application/json, text/event-stream").set("Content-Type", "application/json")
+      .send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "lookup_vessel", arguments: { imo: "9321483" } } });
+
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body.result.content[0].text).found).toBe(true);
+    await vi.waitFor(() => expect(mockQuery.mock.calls.some(([sql]) => /INSERT INTO request_log/.test(sql))).toBe(true));
+    err.mockRestore();
+  });
+
+  it("logs MCP calls with method, tool and client", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    await request(app).post("/mcp")
+      .set("Accept", "application/json, text/event-stream").set("Content-Type", "application/json")
+      .set("User-Agent", "openai-mcp/1.0.0 (Codex)")
+      .send({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "lookup_vessel", arguments: { imo: "1234567" } } });
+    expect(await lastRow()).toMatchObject({ channel: "mcp", mcp_method: "tools/call", mcp_tool: "lookup_vessel", client_name: "codex", imo_count: 1, user_id: null });
+  });
+});
+
+describe("GET /admin/usage-report", () => {
+  const ADMIN_KEY = "placeholder-admin-key";
+  beforeEach(() => { process.env.ADMIN_API_KEY = ADMIN_KEY; });
+  afterEach(() => { delete process.env.ADMIN_API_KEY; });
+
+  it("requires the admin key", async () => {
+    expect((await request(app).get("/admin/usage-report")).status).toBe(403);
+    expect((await request(app).get("/admin/usage-report").set("x-admin-key", "wrong")).status).toBe(403);
+    expect((await request(app).get("/admin/usage-report").set("x-api-key", VALID_API_KEY)).status).toBe(403);
+    expect(mockQuery).not.toHaveBeenCalled();
+  });
+
+  it("returns grouped aggregates over the requested window", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ channel: "mcp", client_name: "claude", requests: 12, lookups: 9 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ rapidapi_user: "alice", plan: "PRO", requests: 4, lookups: 40 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ day: "2026-12-16", channel: "rest", requests: 3, lookups: 5 }] });
+
+    const res = await request(app).get("/admin/usage-report?days=7").set("x-admin-key", ADMIN_KEY);
+
+    expect(res.status).toBe(200);
+    expect(res.body.days).toBe(7);
+    expect(res.body.by_channel_client[0].client_name).toBe("claude");
+    expect(res.body.top_rapidapi_users[0]).toMatchObject({ rapidapi_user: "alice", lookups: 40 });
+    expect(res.body.per_day).toHaveLength(1);
+    for (const [sql, params] of mockQuery.mock.calls) {
+      expect(sql).toMatch(/FROM request_log/);
+      // ip_hash only ever appears inside count(DISTINCT ...), never as a returned column.
+      expect(sql.replace(/count\(DISTINCT ip_hash\)/g, "")).not.toMatch(/ip_hash|api_key/);
+      expect(params).toEqual([7]);
+    }
+  });
+
+  it("clamps days to the 90-day retention window", async () => {
+    for (let i = 0; i < 4; i++) mockQuery.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).get("/admin/usage-report?days=1000").set("x-admin-key", ADMIN_KEY);
+    expect(res.body.days).toBe(90);
+    expect(mockQuery.mock.calls[0][1]).toEqual([90]);
   });
 });
 

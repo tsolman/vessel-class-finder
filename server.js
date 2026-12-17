@@ -10,6 +10,7 @@ import { Resend } from "resend";
 import Stripe from "stripe";
 import { PostHog } from "posthog-node";
 import { mountMcp } from "./mcp-remote.js";
+import { createRequestLog, logOnFinish, rapidapiFromHeaders, REQUEST_LOG_RETENTION_DAYS } from "./attribution.js";
 
 const { Pool } = pkg;
 
@@ -25,12 +26,20 @@ const pool = new Pool({
     ssl: process.env.PGSSLMODE === "require" ? { rejectUnauthorized: false } : false
 });
 
+// 📌 Request attribution log (see attribution.js). Writes are fire-and-forget.
+const requestLog = createRequestLog(pool);
+
 // Stripe signs the raw request body, so the webhook is mounted before express.json().
 app.post("/billing/webhook", express.raw({ type: "application/json" }), (req, res) => handleStripeWebhook(req, res));
 
 // Remote MCP endpoint has its own CORS, body parsing and rate limits (its traffic comes
 // from shared AI-provider IPs), so it's mounted before the global middleware.
-mountMcp(app, { pool, chargeLookups: (...args) => chargeLookups(...args), track: (...args) => track(...args) });
+mountMcp(app, {
+    pool,
+    chargeLookups: (...args) => chargeLookups(...args),
+    track: (...args) => track(...args),
+    logRequest: (row) => requestLog.write(row),
+});
 
 app.use(express.json());
 app.use((req, res, next) => {
@@ -127,6 +136,33 @@ async function runMigrations() {
     } catch (e) {
         console.error("⚠️  Billing migration failed (continuing):", e.message);
     }
+    try {
+        // Additive only: per-request attribution rows, pruned after 90 days.
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS request_log (
+                id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                channel TEXT NOT NULL CHECK (channel IN ('rest', 'mcp', 'rapidapi')),
+                user_id UUID,
+                rapidapi_user TEXT,
+                rapidapi_plan TEXT,
+                mcp_method TEXT,
+                mcp_tool TEXT,
+                client_name TEXT,
+                client_version TEXT,
+                user_agent TEXT,
+                ip_hash TEXT,
+                imo_count INT,
+                status INT,
+                duration_ms INT
+            )
+        `);
+        await pool.query("CREATE INDEX IF NOT EXISTS request_log_created_at_idx ON request_log (created_at)");
+        await pool.query("CREATE INDEX IF NOT EXISTS request_log_channel_created_at_idx ON request_log (channel, created_at)");
+        console.log("✅ Request log migration applied");
+    } catch (e) {
+        console.error("⚠️  Request log migration failed (continuing):", e.message);
+    }
 }
 
 // 📌 Usage retention — the privacy policy promises usage records are kept for
@@ -142,6 +178,15 @@ async function pruneOldUsage() {
         if (result.rowCount > 0) console.log(`🧹 Pruned ${result.rowCount} usage rows older than ${USAGE_RETENTION_MONTHS} months`);
     } catch (e) {
         console.error("⚠️  Usage pruning failed (continuing):", e.message);
+    }
+    try {
+        const result = await pool.query(
+            "DELETE FROM request_log WHERE created_at < now() - make_interval(days => $1)",
+            [REQUEST_LOG_RETENTION_DAYS]
+        );
+        if (result.rowCount > 0) console.log(`🧹 Pruned ${result.rowCount} request_log rows older than ${REQUEST_LOG_RETENTION_DAYS} days`);
+    } catch (e) {
+        console.error("⚠️  Request log pruning failed (continuing):", e.message);
     }
 }
 
@@ -510,6 +555,36 @@ const authenticateAPIKey = async (req, res, next) => {
     }
 };
 
+// 📌 Middleware: request attribution for the API-key routes. Runs before
+// authenticateAPIKey and changes nothing about auth or billing: RapidAPI traffic still
+// authenticates with the x-api-key RapidAPI injects, and is charged to that account.
+// It only labels the request (channel, RapidAPI subscriber and plan) and logs it.
+const attributeRequest = (req, res, next) => {
+    req.attribution = { channel: "rest" };
+    const rapid = rapidapiFromHeaders(req.headers);
+    if (rapid?.mismatch) {
+        console.warn(`⚠️  X-RapidAPI-Proxy-Secret present but does not match on ${req.method} ${req.path}; treating as a REST call`);
+    } else if (rapid) {
+        req.attribution = { channel: "rapidapi", ...rapid };
+    }
+    logOnFinish(req, res, requestLog, () => ({
+        ...req.attribution,
+        user_id: req.userId ?? null,
+    }));
+    next();
+};
+
+// PostHog identity for an attributed request: each RapidAPI subscriber is their own person.
+function analyticsIdentity(req) {
+    if (req.attribution?.channel === "rapidapi") {
+        return {
+            distinctId: `rapidapi:${req.attribution.rapidapi_user || "unknown"}`,
+            props: { channel: "rapidapi", plan: req.attribution.rapidapi_plan, account_plan: req.plan },
+        };
+    }
+    return { distinctId: req.userId, props: { plan: req.plan } };
+}
+
 // 📌 Middleware: Admin-only routes. Requires x-admin-key to match ADMIN_API_KEY;
 // if ADMIN_API_KEY is unset, admin routes are disabled entirely.
 const authenticateAdmin = (req, res, next) => {
@@ -676,12 +751,15 @@ const checkUsageLimit = async (req, res, next) => {
 };
 
 // 📌 API: Fetch Vessel Data by IMO
-app.post("/vessels", authenticateAPIKey, validateImos, checkUsageLimit, async (req, res) => {
+app.post("/vessels", attributeRequest, authenticateAPIKey, validateImos, checkUsageLimit, async (req, res) => {
     try {
         const result = await pool.query("SELECT * FROM vessel_data WHERE imo = ANY($1::bigint[])", [req.imos]);
 
+        // Only lookups that were charged and served count towards imo_count.
+        req.attribution.imo_count = req.imos.length;
         res.json(result.rows);
-        track(req.userId, "api_lookup", { imos: req.imos.length, found: result.rows.length, plan: req.plan });
+        const { distinctId, props } = analyticsIdentity(req);
+        track(distinctId, "api_lookup", { imos: req.imos.length, found: result.rows.length, ...props });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Internal server error" });
@@ -731,7 +809,7 @@ app.post("/subscribe", authenticateAdmin, async (req, res) => {
 });
 
 // 📌 API: Get Current Usage
-app.get("/usage", authenticateAPIKey, async (req, res) => {
+app.get("/usage", attributeRequest, authenticateAPIKey, async (req, res) => {
     try {
         const month = new Date().toISOString().slice(0, 7);
 
@@ -937,6 +1015,62 @@ async function handleStripeWebhook(req, res) {
     }
 }
 
+// 📌 Admin: who uses the API, by channel and client. Aggregates only: no raw IPs, no
+// API keys. `days` is clamped to the 90-day request_log retention.
+app.get("/admin/usage-report", authenticateAdmin, async (req, res) => {
+    const parsed = Number.parseInt(req.query.days, 10);
+    const days = Math.min(Math.max(Number.isFinite(parsed) ? parsed : 30, 1), REQUEST_LOG_RETENTION_DAYS);
+    const since = "created_at >= now() - make_interval(days => $1)";
+    try {
+        const [byClient, rapidapiUsers, mcpMethods, perDay] = await Promise.all([
+            pool.query(
+                `SELECT channel, COALESCE(client_name, '(none)') AS client_name,
+                        count(*)::int AS requests,
+                        COALESCE(sum(imo_count), 0)::int AS lookups,
+                        count(DISTINCT user_id)::int AS accounts,
+                        count(DISTINCT ip_hash)::int AS distinct_ips,
+                        min(created_at) AS first_seen, max(created_at) AS last_seen
+                 FROM request_log WHERE ${since}
+                 GROUP BY 1, 2 ORDER BY requests DESC`,
+                [days]
+            ),
+            pool.query(
+                `SELECT rapidapi_user,
+                        (array_agg(rapidapi_plan ORDER BY created_at DESC))[1] AS plan,
+                        count(*)::int AS requests,
+                        COALESCE(sum(imo_count), 0)::int AS lookups,
+                        min(created_at) AS first_seen, max(created_at) AS last_seen
+                 FROM request_log WHERE ${since} AND channel = 'rapidapi' AND rapidapi_user IS NOT NULL
+                 GROUP BY 1 ORDER BY lookups DESC, requests DESC LIMIT 50`,
+                [days]
+            ),
+            pool.query(
+                `SELECT mcp_method, mcp_tool, COALESCE(client_name, '(none)') AS client_name, count(*)::int AS requests
+                 FROM request_log WHERE ${since} AND channel = 'mcp'
+                 GROUP BY 1, 2, 3 ORDER BY requests DESC LIMIT 100`,
+                [days]
+            ),
+            pool.query(
+                `SELECT to_char(date_trunc('day', created_at), 'YYYY-MM-DD') AS day, channel,
+                        count(*)::int AS requests, COALESCE(sum(imo_count), 0)::int AS lookups
+                 FROM request_log WHERE ${since}
+                 GROUP BY 1, 2 ORDER BY 1, 2`,
+                [days]
+            ),
+        ]);
+        res.json({
+            days,
+            by_channel_client: byClient.rows,
+            top_rapidapi_users: rapidapiUsers.rows,
+            mcp_methods: mcpMethods.rows,
+            per_day: perDay.rows,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: "Internal server error" });
+    }
+});
+
 // 📌 OpenAI plugin directory domain verification: serve the portal's challenge token
 // as plain text. Set OPENAI_APPS_CHALLENGE on Railway to the token the portal shows.
 app.get("/.well-known/openai-apps-challenge", (req, res) => {
@@ -970,7 +1104,7 @@ app.get("/demo/:imo", demoLimiter, async (req, res) => {
     }
 });
 
-export { app, pool, pruneOldUsage };
+export { app, pool, pruneOldUsage, requestLog };
 
 // 📌 Start Server
 const PORT = process.env.PORT || 3000;

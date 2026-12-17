@@ -48,7 +48,9 @@ PGSSLMODE=require
 JWT_SECRET=your_jwt_secret
 
 # Optional
-ADMIN_API_KEY=long_random_secret      # enables POST /subscribe (disabled if unset)
+ADMIN_API_KEY=long_random_secret      # enables POST /subscribe and GET /admin/usage-report (disabled if unset)
+IP_HASH_SALT=long_random_secret       # salt for request_log.ip_hash (no IP hash stored if unset)
+RAPIDAPI_PROXY_SECRET=...             # X-RapidAPI-Proxy-Secret from the RapidAPI provider dashboard; labels RapidAPI calls per subscriber
 RESEND_API_KEY=your_resend_key        # verification emails (skipped if unset)
 APP_URL=https://your-api-host         # base URL for /verify links
 SITE_URL=https://your-marketing-site  # links back to the signup page
@@ -100,7 +102,7 @@ CREATE TABLE api_usage (
 );
 ```
 
-The `vessel_data` table is created automatically by the scraper.
+The `vessel_data` table is created automatically by the scraper. The server creates `request_log` (per-request attribution: channel, client, RapidAPI subscriber, salted IP hash; kept 90 days) on startup.
 
 ## Running the Scraper
 
@@ -233,6 +235,15 @@ Content-Type: application/json
 Response: `{ "message": "Subscription activated", "plan": "pro", "expires_at": "..." }`
 
 Requires the `x-admin-key` header to match the `ADMIN_API_KEY` env variable. If `ADMIN_API_KEY` is unset, the endpoint always returns `403`.
+
+#### Usage Report (admin only)
+
+```
+GET /admin/usage-report?days=30
+x-admin-key: your-ADMIN_API_KEY
+```
+
+Aggregates from `request_log` over the last `days` (1-90, default 30): `by_channel_client` (requests and lookups per channel and client), `top_rapidapi_users`, `mcp_methods` and `per_day`. Contains no raw IPs and no API keys.
 
 ### Billing
 

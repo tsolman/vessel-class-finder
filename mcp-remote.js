@@ -11,6 +11,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 import { enrichVessel, normalizeImo, normalizeImos } from "./mcp/src/client.js";
+import { clip, clientFromUserAgent, logOnFinish } from "./attribution.js";
 
 const PLANS_URL = "https://vesselclassfinder.com/#pricing";
 const STATUS_HELP =
@@ -63,7 +64,25 @@ function limitError(result, cost) {
     );
 }
 
-function buildServer({ pool, userId, chargeLookups, track }) {
+// What a POST /mcp body says about the caller. The server is stateless, so clientInfo
+// is only seen on initialize; every other call falls back to the user agent.
+export function describeMcpRequest(body, userAgent) {
+    const msg = Array.isArray(body) ? body[0] : body;
+    const isObj = msg && typeof msg === "object";
+    const method = isObj ? clip(msg.method, 100) : null;
+    const params = isObj && msg.params && typeof msg.params === "object" ? msg.params : {};
+    const clientInfo = method === "initialize" && params.clientInfo && typeof params.clientInfo === "object" ? params.clientInfo : null;
+    return {
+        mcp_method: Array.isArray(body) && body.length > 1 ? "batch" : method,
+        mcp_tool: method === "tools/call" ? clip(params.name, 100) : null,
+        client_name: clip(clientInfo?.name, 100) ?? clientFromUserAgent(userAgent),
+        client_version: clip(clientInfo?.version, 50),
+    };
+}
+
+function buildServer({ pool, userId, chargeLookups, track, attr }) {
+    // Analytics properties shared by every tool event of this request.
+    const clientProps = () => ({ client_name: attr.client_name, client_version: attr.client_version, authenticated: Boolean(userId) });
     const server = new McpServer({ name: "vessel-class-finder", version: "1.0.0" });
     const needKey = () => new ToolError(
         "This tool needs a Vessel Class Finder API key, sent as a Bearer token or x-api-key header by a client that supports custom headers. " +
@@ -96,7 +115,8 @@ function buildServer({ pool, userId, chargeLookups, track }) {
             } else if (!takePublicLookup()) {
                 throw new ToolError(`The shared daily allowance for keyless lookups is used up. Try again tomorrow, or connect with a Vessel Class Finder API key (details: ${PLANS_URL}).`);
             }
-            track(userId || "mcp-public", "mcp_tool_called", { tool: "lookup_vessel", authenticated: Boolean(userId) });
+            attr.imo_count = 1;
+            track(userId || "mcp-public", "mcp_tool_called", { tool: "lookup_vessel", ...clientProps() });
             const [vessel] = await fetchVessels([normalized]);
             return vessel
                 ? { found: true, vessel, disclaimer: DISCLAIMER }
@@ -122,7 +142,8 @@ function buildServer({ pool, userId, chargeLookups, track }) {
             const unique = normalizeImos(imos);
             const charge = await chargeLookups(userId, unique.length);
             if (!charge.ok) throw limitError(charge, unique.length);
-            track(userId, "mcp_tool_called", { tool: "lookup_vessels", imos: unique.length, authenticated: true });
+            attr.imo_count = unique.length;
+            track(userId, "mcp_tool_called", { tool: "lookup_vessels", imos: unique.length, ...clientProps() });
             const vessels = await fetchVessels(unique);
             const found = new Set(vessels.map((v) => String(v.imo)));
             const not_found = unique.filter((imo) => !found.has(imo));
@@ -151,7 +172,7 @@ function buildServer({ pool, userId, chargeLookups, track }) {
     return server;
 }
 
-export function mountMcp(app, { pool, chargeLookups, track }) {
+export function mountMcp(app, { pool, chargeLookups, track, logRequest = () => {} }) {
     // All claude.ai traffic shares Anthropic's IPs, so this per-IP limit is only a flood guard.
     const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 1000, standardHeaders: true, legacyHeaders: false });
 
@@ -166,6 +187,9 @@ export function mountMcp(app, { pool, chargeLookups, track }) {
 
     app.post("/mcp", cors, limiter, express.json(), async (req, res) => {
         let userId = null;
+        // Mutable per-request attribution: tools fill in imo_count once a lookup is served.
+        const attr = describeMcpRequest(req.body, req.headers["user-agent"]);
+        logOnFinish(req, res, { write: logRequest }, () => ({ channel: "mcp", user_id: userId, ...attr }));
         const key = apiKeyFrom(req);
         try {
             if (key) {
@@ -175,7 +199,10 @@ export function mountMcp(app, { pool, chargeLookups, track }) {
                 }
                 userId = result.rows[0].user_id;
             }
-            const server = buildServer({ pool, userId, chargeLookups, track });
+            if (attr.mcp_method === "initialize") {
+                track(userId || "mcp-public", "mcp_initialize", { client_name: attr.client_name, client_version: attr.client_version, authenticated: Boolean(userId) });
+            }
+            const server = buildServer({ pool, userId, chargeLookups, track, attr });
             const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
             res.on("close", () => { transport.close(); server.close(); });
             await server.connect(transport);

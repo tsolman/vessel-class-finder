@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vessel Class Finder API Reference: Endpoints, Fields, Errors</title>
+  <meta name="description" content="Reference for the Vessel Class Finder REST API: POST /vessels with up to 100 IMO numbers, response fields, usage, every endpoint, errors and limits.">
+  <link rel="canonical" href="https://vesselclassfinder.com/api/">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessel Class Finder">
+  <meta property="og:title" content="Vessel Class Finder API Reference: Endpoints, Fields, Errors">
+  <meta property="og:description" content="Reference for the Vessel Class Finder REST API: POST /vessels with up to 100 IMO numbers, response fields, usage, every endpoint, errors and limits.">
+  <meta property="og:url" content="https://vesselclassfinder.com/api/">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="/seo.css">
+  <script src="/analytics.js"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "Home",
+      "item": "https://vesselclassfinder.com/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "API reference",
+      "item": "https://vesselclassfinder.com/api/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the base URL of the Vessel Class Finder API?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "https://api.vesselclassfinder.com. Send your API key in the x-api-key header and JSON request bodies with Content-Type: application/json."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How many IMO numbers can I send in one request?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Up to 100. Each IMO number in the request counts as one lookup against your monthly plan, whether or not it is found."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens to IMO numbers that are not in the IACS data?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "They are left out of the response, so the array can be shorter than the list you sent. Compare the imo field of each record with your list to find the missing ones."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What date format does the API use?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Survey and status dates are DD/MM/YYYY strings, for example 24/09/2028, as IACS publishes them. A field is an empty string when IACS gives no date."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="/" class="logo">vessel<span>class</span>finder</a>
+    <ul>
+      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
+      <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
+      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
+      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
+      <li class="nav-optional"><a href="/api/">API</a></li>
+      <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
+      <li><a href="/#signup" class="nav-account">Get API key</a></li>
+    </ul>
+  </div>
+</nav>
+
+<article class="wide">
+  <div class="breadcrumb">
+    <a href="/">Home</a> / API reference
+  </div>
+
+  <h1>API reference</h1>
+  <div class="meta">Data from the IACS Vessels in Class dataset, refreshed weekly.</div>
+
+  <div class="answer"><p>One REST endpoint does the work: <code>POST /vessels</code> takes up to 100 IMO numbers and returns each ship's IACS classification society, class status, survey dates and the reason for its latest status change, as JSON. Authenticate with an <code>x-api-key</code> header. Base URL: <code>https://api.vesselclassfinder.com</code></p></div>
+
+  <h2 id="auth">Base URL and authentication</h2>
+  <ul>
+    <li><strong>Base URL:</strong> <code>https://api.vesselclassfinder.com</code></li>
+    <li><strong>Auth:</strong> send your key in the <code>x-api-key</code> header. <a href="/#signup">Get a free key</a> (100 lookups a month).</li>
+    <li><strong>Format:</strong> JSON in, JSON out. Send <code>Content-Type: application/json</code> with request bodies.</li>
+  </ul>
+
+  <h2 id="vessels">Look up ships: <code>POST /vessels</code></h2>
+  <p>Send an array of up to 100 IMO numbers as integers.</p>
+<pre><code>curl -X POST https://api.vesselclassfinder.com/vessels \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"imos": [9811000]}'</code></pre>
+  <p>The response is an array with one record per ship found:</p>
+<pre><code>[{
+  "imo": "9811000",
+  "vessel_name": "EVER GIVEN",
+  "class": "ABS",
+  "status": "Delivered",
+  "date_of_survey": "12/07/2023",
+  "date_of_next_survey": "24/09/2028",
+  "date_of_latest_status": "25/10/2018",
+  "reason_for_status": ""
+}]</code></pre>
+  <p class="note">Shortened: records also carry <code>update_date</code>, listed with the other fields below.</p>
+  <ul>
+    <li>Each IMO number in the request counts as one lookup, found or not.</li>
+    <li>IMO numbers not in the IACS data are left out of the response.</li>
+    <li>Records come back in no fixed order. Match them to your list by <code>imo</code>.</li>
+  </ul>
+
+  <h2 id="fields">Response fields</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Field</th><th>Type</th><th>What it holds</th></tr></thead>
+    <tbody>
+      <tr><td><code>imo</code></td><td>string</td><td>IMO number as a string of digits, e.g. <code>"9811000"</code>. Send IMOs as integers; they come back as strings</td></tr>
+      <tr><td><code>vessel_name</code></td><td>string</td><td>Ship name as IACS lists it</td></tr>
+      <tr><td><code>class</code></td><td>string</td><td>IACS society code, e.g. <code>NV</code> for DNV. <a href="/class-societies/">All 12 codes</a></td></tr>
+      <tr><td><code>status</code></td><td>string</td><td>Delivered, Reinstated, Reassigned, Suspended or Withdrawn. <a href="/iacs-class-status-codes.html">What each means</a></td></tr>
+      <tr><td><code>date_of_survey</code></td><td>string</td><td>Last survey, DD/MM/YYYY</td></tr>
+      <tr><td><code>date_of_next_survey</code></td><td>string</td><td>Next survey due, DD/MM/YYYY</td></tr>
+      <tr><td><code>date_of_latest_status</code></td><td>string</td><td>Date the current status took effect, DD/MM/YYYY</td></tr>
+      <tr><td><code>reason_for_status</code></td><td>string</td><td>Reason recorded with the latest status change; empty if none</td></tr>
+      <tr><td><code>update_date</code></td><td>string</td><td>Date IACS last updated the ship's entry, DD/MM/YY; empty if not given</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Dates are strings exactly as IACS publishes them. An empty string means IACS gives no date.</p>
+
+  <h2 id="usage">Check your usage: <code>GET /usage</code></h2>
+<pre><code>curl https://api.vesselclassfinder.com/usage -H "x-api-key: YOUR_API_KEY"
+
+{"month": "2026-12", "used": 42, "limit": 100, "plan": "free"}</code></pre>
+  <p><code>limit</code> is <code>"unlimited"</code> on Enterprise. Counts reset at the start of each calendar month (UTC).</p>
+
+  <h2 id="endpoints">All endpoints</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td class="method">POST</td><td><code>/vessels</code></td><td>API key</td><td>Look up 1–100 ships by IMO number</td></tr>
+      <tr><td class="method">GET</td><td><code>/usage</code></td><td>API key</td><td>This month&rsquo;s lookups, your limit and plan</td></tr>
+      <tr><td class="method">GET</td><td><code>/subscription</code></td><td>API key</td><td>Your paid subscription&rsquo;s status and renewal date</td></tr>
+      <tr><td class="method">GET</td><td><code>/api-keys</code></td><td>API key</td><td>List your API keys</td></tr>
+      <tr><td class="method">DELETE</td><td><code>/api-keys/:key</code></td><td>API key</td><td>Revoke an API key. Logging in again issues a new one if none is left</td></tr>
+      <tr><td class="method">POST</td><td><code>/register</code></td><td>None</td><td>Create an account from <code>email</code> and <code>password</code>; sends a confirmation email</td></tr>
+      <tr><td class="method">POST</td><td><code>/resend-verification</code></td><td>None</td><td>Send the confirmation email again</td></tr>
+      <tr><td class="method">POST</td><td><code>/login</code></td><td>None</td><td>Returns a session token and your API key once your email is confirmed</td></tr>
+      <tr><td class="method">POST</td><td><code>/billing/checkout</code></td><td>API key</td><td>Start a Stripe checkout for the Starter or Pro plan</td></tr>
+      <tr><td class="method">POST</td><td><code>/billing/portal</code></td><td>API key</td><td>Open the Stripe billing portal to change or cancel a plan</td></tr>
+      <tr><td class="method">POST</td><td><code>/mcp</code></td><td>Optional</td><td>Remote MCP server for Claude and other AI assistants. <a href="/mcp.html">Setup</a></td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="errors">Errors and limits</h2>
+  <p>Errors come back as JSON with an <code>error</code> message.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Status</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><code>400</code></td><td>The body isn&rsquo;t <code>{"imos": [...]}</code>, the list is empty or has more than 100 entries, or an IMO isn&rsquo;t a positive integer of up to 7 digits (the response lists up to 10 invalid ones)</td></tr>
+      <tr><td><code>403</code></td><td>Missing, invalid or revoked API key</td></tr>
+      <tr><td><code>429</code></td><td>Monthly lookup limit reached (the response includes <code>usage</code>, <code>limit</code>, <code>plan</code> and <code>upgrade_url</code>), or more than 100 requests in 15 minutes from one client</td></tr>
+      <tr><td><code>500</code></td><td>Server error. Lookups may already have been counted, so check <code>GET /usage</code> before retrying a large batch</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="examples">Examples in other languages</h2>
+  <p>The <a href="/#api">homepage</a> has the same request in curl, Python, JavaScript and Google Sheets; log in and they fill in your key. For a walkthrough, read <a href="/blog/vessel-classification-api.html">how to query class status by IMO number</a>.</p>
+
+  <div class="cta-box">
+    <h3>Check a whole fleet at once</h3>
+    <p>Free API key: 100 lookups a month, up to 100 IMO numbers per request. Paid plans from €49/month.</p>
+    <a href="/#signup" class="btn">Get a free API key</a>
+  </div>
+
+  <h2>Frequently asked questions</h2>
+  <div class="faq">
+    <details>
+      <summary>What is the base URL of the Vessel Class Finder API?</summary>
+      <p>https://api.vesselclassfinder.com. Send your API key in the x-api-key header and JSON request bodies with Content-Type: application/json.</p>
+    </details>
+    <details>
+      <summary>How many IMO numbers can I send in one request?</summary>
+      <p>Up to 100. Each IMO number in the request counts as one lookup against your monthly plan, whether or not it is found.</p>
+    </details>
+    <details>
+      <summary>What happens to IMO numbers that are not in the IACS data?</summary>
+      <p>They are left out of the response, so the array can be shorter than the list you sent. Compare the imo field of each record with your list to find the missing ones.</p>
+    </details>
+    <details>
+      <summary>What date format does the API use?</summary>
+      <p>Survey and status dates are DD/MM/YYYY strings, for example 24/09/2028, as IACS publishes them. A field is an empty string when IACS gives no date.</p>
+    </details>
+  </div>
+</article>
+
+<footer>
+  <div>
+    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/blog/">Guides</a> &middot; <a href="/mcp.html">MCP server for Claude</a> &middot; <a href="/use-cases/sanctions-kyc-screening.html">Vessel class checks for sanctions and KYC screening</a> &middot; <a href="/use-cases/charter-vetting.html">Check a nominated vessel's class status before fixture</a> &middot; <a href="/use-cases/marine-insurance.html">Vessel class status for marine insurance underwriters and brokers</a></p>
+    <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a> &middot; <a href="/terms.html">Terms &amp; Privacy</a></p>
+  </div>
+</footer>
+
+<script src="/seo-demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vessel Class Finder — IACS Vessel Classification API</title>
+  <meta name="description" content="REST API for IACS vessel classification data. Get class status, survey dates, and compliance info by IMO number. Free tier available.">
+  <link rel="canonical" href="https://vesselclassfinder.com/">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" title="LLM-readable summary" href="/llms.txt">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessel Class Finder">
+  <meta property="og:title" content="Vessel Class Finder — IACS Vessel Classification API">
+  <meta property="og:description" content="Query IACS class status, classification society, and survey dates for any ship by IMO number. JSON REST API, refreshed weekly. Free tier: 100 lookups/month.">
+  <meta property="og:url" content="https://vesselclassfinder.com/">
+  <meta name="twitter:card" content="summary">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://wearefabbrik.com/#org",
+        "name": "WeAreFabbrik",
+        "url": "https://wearefabbrik.com",
+        "email": "info@wearefabbrik.com"
+      },
+      {
+        "@type": "WebAPI",
+        "@id": "https://vesselclassfinder.com/#api",
+        "name": "Vessel Class Finder API",
+        "alternateName": ["VesselClassFinder", "IACS vessel classification API"],
+        "description": "REST API that returns IACS vessel-in-class data (classification society, class status, last and next survey dates, status reason) for ships by IMO number. Data is scraped from the IACS 'Vessels in Class' dataset and refreshed weekly.",
+        "url": "https://vesselclassfinder.com/",
+        "documentation": "https://vesselclassfinder.com/api/",
+        "termsOfService": "https://vesselclassfinder.com/terms.html",
+        "provider": { "@id": "https://wearefabbrik.com/#org" },
+        "keywords": "IACS, vessel classification, class status, IMO number, classification society, ship survey dates, maritime API",
+        "offers": [
+          { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "EUR", "description": "100 lookups per month" },
+          { "@type": "Offer", "name": "Starter", "price": "49", "priceCurrency": "EUR", "description": "5,000 lookups per month" },
+          { "@type": "Offer", "name": "Pro", "price": "199", "priceCurrency": "EUR", "description": "50,000 lookups per month" }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://vesselclassfinder.com/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is there an API for IACS vessel classification data?",
+            "acceptedAnswer": { "@type": "Answer", "text": "IACS publishes its Vessels in Class data only as a downloadable ZIP/CSV file, not as an API. Vessel Class Finder scrapes that file weekly and serves it as a JSON REST API: POST a list of IMO numbers to /vessels with an x-api-key header and get each ship's classification society, class status and survey dates back." }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I check a ship's class status by IMO number?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Register for a free API key, then send POST /vessels with body {\"imos\": [9811000]}. The response includes the classification society (for example NV for DNV, LRS for Lloyd's Register, NKK for ClassNK, BV, ABS), the class status (Delivered, Reinstated or Reassigned when in class; Suspended; Withdrawn), the last and next survey dates, and the reason for the latest status change." }
+          },
+          {
+            "@type": "Question",
+            "name": "Which classification societies are covered?",
+            "acceptedAnswer": { "@type": "Answer", "text": "All vessels listed in the IACS Vessels in Class dataset, which covers ships classed by IACS member societies such as ABS, BV, CCS, CRS, DNV, IRS, KR, LR, ClassNK, PRS, RINA and TL." }
+          },
+          {
+            "@type": "Question",
+            "name": "How often is the data updated?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The dataset is re-downloaded from IACS every Sunday and swapped in atomically, so the API never serves a partial refresh." }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does the vessel classification API cost?",
+            "acceptedAnswer": { "@type": "Answer", "text": "The free tier includes 100 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime; for Enterprise contact info@wearefabbrik.com." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I check class status from Claude or other AI assistants?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Vessel Class Finder is also a remote MCP server. Add {{API_BASE}}/mcp as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, \"Is IMO 9321483 in class?\". Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. Setup steps: https://vesselclassfinder.com/mcp.html" }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --paper: #f6f5f1;
+      --surface: #ffffff;
+      --ink: #15191f;
+      --ink-2: #444c57;
+      --ink-3: #5f6772;
+      --rule: #dcd9d0;
+      --link: #0e4a72;
+      --link-hover: #072f4a;
+      --ok: #1c6b3c;
+      --warn: #9a5200;
+      --bad: #b3261e;
+      --code-bg: #15191f;
+      --code-text: #e8e6df;
+      --serif: "Iowan Old Style", "Charter", "Sitka Text", Cambria, Georgia, serif;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    html { scroll-padding-top: 72px; scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:hover { color: var(--link-hover); }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    code { font-family: var(--mono); font-size: 0.875em; }
+    p code, td code, li code { background: #ebe9e2; padding: 1px 5px; border-radius: 3px; }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    nav {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule);
+    }
+    nav .container { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 24px; }
+    .logo { font-family: var(--sans); font-size: 17px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.3px; white-space: nowrap; }
+    .logo span { color: var(--link); }
+    .logo:hover { color: var(--ink); }
+    nav ul { list-style: none; display: flex; gap: 22px; align-items: center; }
+    nav ul a { color: var(--ink-2); font-size: 14px; text-decoration: none; white-space: nowrap; }
+    nav ul a:hover { color: var(--ink); text-decoration: underline; }
+    nav ul a.nav-account {
+      color: var(--ink); font-weight: 600;
+      border: 1px solid var(--ink); border-radius: 4px; padding: 5px 12px;
+    }
+    nav ul a.nav-account:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
+
+    /* Type */
+    h1, h2 { font-family: var(--serif); font-weight: 700; color: var(--ink); }
+    h1 { font-size: clamp(36px, 5.2vw, 56px); line-height: 1.05; letter-spacing: -1px; margin-bottom: 20px; }
+    h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; letter-spacing: -0.5px; margin-bottom: 14px; }
+    h3 { font-size: 16px; font-weight: 650; }
+    .lede { font-size: 19px; color: var(--ink-2); max-width: 34em; margin-bottom: 28px; }
+    .section-desc { color: var(--ink-2); max-width: 40em; margin-bottom: 28px; }
+
+    /* Buttons */
+    .btn {
+      display: inline-block; font: inherit; font-size: 15px; font-weight: 600; line-height: 1;
+      padding: 13px 20px; border-radius: 4px; cursor: pointer; text-decoration: none; text-align: center;
+      border: 1px solid var(--ink); transition: background-color .15s, color .15s;
+    }
+    .btn-primary { background: var(--ink); color: var(--paper); }
+    .btn-primary:hover { background: #000; color: var(--paper); }
+    .btn-secondary { background: transparent; color: var(--ink); }
+    .btn-secondary:hover { background: var(--ink); color: var(--paper); }
+    .btn:disabled { opacity: .6; cursor: progress; }
+
+    /* Hero */
+    .hero { padding: 72px 0 80px; border-bottom: 1px solid var(--rule); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 64px; align-items: start; }
+    .demo { max-width: 520px; }
+    .demo-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .demo-row { display: flex; gap: 8px; }
+    .demo-row input {
+      flex: 1; min-width: 0; padding: 12px 14px; border-radius: 4px;
+      border: 1px solid #b9b5aa; background: var(--surface); color: var(--ink);
+      font-family: var(--mono); font-size: 16px; letter-spacing: 1px;
+    }
+    .demo-row input:focus { outline: 2px solid var(--ink); outline-offset: 0; border-color: var(--ink); }
+    .demo-examples { font-size: 14px; color: var(--ink-3); margin-top: 10px; }
+    .demo-examples button {
+      background: none; border: 0; padding: 0; margin-left: 8px; font: inherit; color: var(--link);
+      cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+    }
+    .demo-result {
+      margin-top: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px;
+      padding: 16px 18px; font-size: 15px;
+    }
+    .demo-result[hidden] { display: none; }
+    .demo-result h3 { font-size: 17px; margin-bottom: 10px; }
+    .demo-result dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; }
+    .demo-result dt { color: var(--ink-3); }
+    .demo-result dd { font-weight: 600; }
+    .demo-result p { margin: 0; }
+    .demo-result .error { color: var(--bad); }
+    .demo-result .note { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 32px; }
+    .hero-actions .aside { font-size: 14px; color: var(--ink-2); }
+
+    /* Sample record */
+    .record { background: var(--surface); border: 1px solid var(--rule); border-top: 3px solid var(--ink); }
+    .record-head { padding: 16px 20px 14px; border-bottom: 1px solid var(--rule); }
+    .record-head .name { font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+    .record-head .imo { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
+    .record dl { display: grid; grid-template-columns: auto 1fr auto; }
+    .record dt, .record dd { padding: 10px 0; border-bottom: 1px solid #ecEAe3; font-size: 15px; line-height: 1.4; }
+    .record dt { padding-left: 20px; color: var(--ink-2); }
+    .record dd { padding-left: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .record dd.key { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--ink-3); padding-right: 20px; text-align: right; display: flex; align-items: center; justify-content: flex-end; }
+    .record dl > :nth-last-child(-n+3) { border-bottom: 0; }
+    .record-foot { font-size: 13px; color: var(--ink-3); padding: 12px 20px; border-top: 1px solid var(--rule); background: #faf9f6; }
+    .st { font-weight: 600; white-space: nowrap; }
+    .st::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; vertical-align: 1px; }
+    .st-ok { color: var(--ok); } .st-ok::before { background: var(--ok); }
+    .st-warn { color: var(--warn); } .st-warn::before { background: var(--warn); }
+    .st-bad { color: var(--bad); } .st-bad::before { background: var(--bad); }
+
+    /* Sections */
+    section { padding: 80px 0; border-bottom: 1px solid var(--rule); }
+    .split { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 56px; align-items: start; }
+    .split > div > p + p { margin-top: 12px; }
+    .split .section-desc { margin-bottom: 0; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; }
+    th, td { text-align: left; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    th { font-size: 13px; font-weight: 600; color: var(--ink-3); border-bottom: 1px solid var(--ink); }
+    td.mono { font-family: var(--mono); font-size: 14px; white-space: nowrap; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tbody tr:last-child td { border-bottom: 0; }
+
+    /* Code */
+    .code-block { background: var(--code-bg); border-radius: 4px; overflow: hidden; }
+    .code-block + .code-block { margin-top: 12px; }
+    .code-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; border-bottom: 1px solid #2b3039; }
+    .code-title { font-size: 13px; color: #a9aeb6; }
+    pre { padding: 16px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.65; color: var(--code-text); }
+    .cm { color: #8b919a; }
+    .str { color: #b9d8a6; }
+    .num { color: #e9c08a; }
+    .key { color: #e8e6df; }
+    .kw { color: #e8e6df; }
+    .tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+    .tabs button {
+      background: none; border: 0; color: #a9aeb6; font: inherit; font-size: 13px;
+      padding: 4px 10px; border-radius: 3px; cursor: pointer;
+    }
+    .tabs button:hover { color: #fff; }
+    .tabs button[aria-selected="true"] { background: #2b3039; color: #fff; }
+    .copy-btn {
+      background: none; border: 1px solid #3a404a; color: #c9cdd3; font: inherit; font-size: 12px;
+      padding: 4px 10px; border-radius: 3px; cursor: pointer;
+    }
+    .copy-btn:hover { color: #fff; border-color: #8b919a; }
+    .code-header .copy-btn { margin-left: auto; }
+    .snippets + .code-block { margin-top: 12px; }
+    #account .snippets { margin-top: 32px; }
+    .snippet-note { font-size: 14px; color: var(--ink-2); margin-top: 10px; }
+    .facts { list-style: none; margin-top: 20px; }
+    .facts li { padding: 8px 0; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink-2); }
+    .facts li strong { color: var(--ink); font-weight: 600; }
+
+    .api-more { margin-top: 18px; font-weight: 600; }
+
+    /* Who uses this */
+    .uses h2 { margin-bottom: 36px; }
+    .uses-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+    .uses-grid article { border-top: 2px solid var(--ink); padding-top: 18px; }
+    .uses-grid h3 { font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.2px; margin-bottom: 10px; }
+    .uses-grid h3 a { color: var(--ink); text-decoration: none; }
+    .uses-grid h3 a:hover { color: var(--link); text-decoration: underline; }
+    .uses-grid p { color: var(--ink-2); }
+    .uses-grid .more { display: inline-block; margin-top: 12px; font-size: 15px; }
+
+    /* Dark band (MCP) */
+    .band-dark { background: var(--code-bg); color: var(--code-text); border-bottom: 0; }
+    .band-dark h2 { color: #fff; }
+    .band-dark a { color: #9fcbea; }
+    .band-dark a:hover { color: #fff; }
+    .band-dark :focus-visible { outline-color: #fff; }
+    .band-lede { font-size: 19px; max-width: 36em; color: var(--code-text); }
+    .connector { margin: 32px 0 24px; max-width: 640px; }
+    .connector-label { display: block; font-size: 13px; font-weight: 600; color: #b4b9c0; margin-bottom: 8px; }
+    .connector-row { display: flex; align-items: stretch; border: 1px solid #3a404a; border-radius: 4px; }
+    .connector-row code {
+      flex: 1; min-width: 0; padding: 12px 14px; font-size: 15px; color: #fff; background: #0c0f13;
+      border-radius: 4px 0 0 4px; overflow-wrap: anywhere;
+    }
+    .connector-row .copy-btn { border: 0; border-left: 1px solid #3a404a; border-radius: 0 4px 4px 0; padding: 0 18px; font-size: 14px; color: #fff; }
+    .connector-row .copy-btn:hover { background: #2b3039; }
+    .band-fine { color: #b4b9c0; max-width: 40em; }
+
+    /* Pricing */
+    .pricing td { padding-top: 16px; padding-bottom: 16px; vertical-align: middle; }
+    .pricing .plan { font-weight: 650; }
+    .pricing .price { font-family: var(--serif); font-size: 22px; font-weight: 700; white-space: nowrap; }
+    .pricing .price span { font-family: var(--sans); font-size: 14px; font-weight: 400; color: var(--ink-3); }
+    .pricing td:last-child { text-align: right; padding-right: 0; }
+    .pricing .btn { padding: 10px 16px; font-size: 14px; white-space: nowrap; }
+    .pricing-note { font-size: 14px; color: var(--ink-2); margin-top: 16px; }
+
+    /* FAQ */
+    .faq details { border-bottom: 1px solid var(--rule); }
+    .faq details:first-child { border-top: 1px solid var(--ink); }
+    .faq summary { font-weight: 600; font-size: 17px; cursor: pointer; padding: 16px 0; list-style-position: outside; }
+    .faq summary:hover { color: var(--link); }
+    .faq details p { padding: 0 0 18px; color: var(--ink-2); max-width: 44em; }
+
+    /* Signup */
+    .signup-form { max-width: 420px; }
+    .signup-form label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .signup-form input {
+      width: 100%; padding: 12px 14px; border-radius: 4px; border: 1px solid #b9b5aa;
+      background: var(--surface); color: var(--ink); font: inherit; margin-bottom: 14px;
+    }
+    .signup-form input:focus { outline: 2px solid var(--ink); outline-offset: 0; border-color: var(--ink); }
+    .signup-form .btn { width: 100%; padding: 14px; font-size: 16px; }
+    .form-fine { font-size: 13px; color: var(--ink-3); margin-top: 12px; }
+    .form-message { margin-top: 16px; padding: 12px 14px; border-radius: 4px; font-size: 14px; display: none; }
+    .form-message.success { display: block; background: #e6f0e8; border: 1px solid #b7d3bf; color: var(--ok); }
+    .form-message.error { display: block; background: #f8e7e5; border: 1px solid #e5bdb8; color: var(--bad); }
+    .api-key-display {
+      margin-top: 12px; padding: 12px 14px; background: var(--code-bg); border-radius: 4px;
+      font-family: var(--mono); font-size: 13px; word-break: break-all; user-select: all; color: var(--code-text);
+    }
+
+    /* Account */
+    #account[hidden] { display: none; }
+    .account-card { background: var(--surface); border: 1px solid var(--rule); border-top: 3px solid var(--ink); padding: 24px; display: grid; gap: 22px; }
+    .account-card h3 { font-size: 14px; color: var(--ink-2); margin-bottom: 8px; }
+    .key-row { display: flex; gap: 8px; align-items: stretch; }
+    .key-row .api-key-display { margin-top: 0; flex: 1; min-width: 0; }
+    .key-row .copy-btn { border-color: var(--ink); color: var(--ink); }
+    .key-row .copy-btn:hover { background: var(--ink); color: var(--paper); }
+    .usage-bar { height: 8px; background: #ebe9e2; overflow: hidden; margin: 8px 0 6px; }
+    .usage-bar div { height: 100%; background: var(--ink); width: 0; transition: width .4s; }
+    .usage-bar div.warn { background: var(--warn); }
+    .usage-bar div.full { background: var(--bad); }
+    .usage-text { font-size: 15px; color: var(--ink-2); }
+    .usage-text strong { color: var(--ink); }
+    .plan-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .account-footer { margin-top: 16px; font-size: 14px; color: var(--ink-2); }
+
+    /* Footer */
+    footer { padding: 48px 0 56px; font-size: 14px; color: var(--ink-2); }
+    .foot-grid { display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 32px; }
+    footer h3 { font-size: 13px; color: var(--ink-3); font-weight: 600; margin-bottom: 10px; }
+    footer ul { list-style: none; }
+    footer li { margin-bottom: 6px; }
+    footer a { color: var(--ink-2); text-decoration: none; }
+    footer a:hover { color: var(--ink); text-decoration: underline; }
+    footer .logo { font-size: 17px; display: inline-block; margin-bottom: 8px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; scroll-behavior: auto !important; }
+    }
+    @media (max-width: 900px) {
+      .hero-grid, .split { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+      .uses-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .foot-grid { grid-template-columns: 1fr 1fr; }
+      nav .nav-secondary { display: none; }
+    }
+    @media (max-width: 600px) {
+      .hero { padding: 40px 0 56px; }
+      section { padding: 56px 0; }
+      .lede { font-size: 17px; }
+      .demo-row { flex-direction: column; }
+      nav ul { gap: 14px; }
+      nav .nav-optional { display: none; }
+      .record dl { grid-template-columns: auto 1fr; }
+      .record dd.key { display: none; }
+      .keys-note { display: none; }
+      .record dl > :nth-last-child(-n+3) { border-bottom: 1px solid #ecEAe3; }
+      .record dl > :nth-last-child(-n+2) { border-bottom: 0; }
+      .pricing td:last-child { text-align: left; }
+      .pricing tr { display: grid; grid-template-columns: 1fr auto; }
+      .pricing td { border-bottom: 0; padding: 4px 0; }
+      .pricing tr td:nth-child(3) { grid-column: 1; color: var(--ink-2); }
+      .pricing tr td:nth-child(3)::after { content: " lookups a month"; }
+      .pricing tr td:last-child { grid-column: 1 / -1; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
+      .pricing thead { display: none; }
+      .pricing .btn { width: 100%; }
+      .foot-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script src="/analytics.js"></script>
+</head>
+<body>
+
+<nav>
+  <div class="container">
+    <a href="/" class="logo">vessel<span>class</span>finder</a>
+    <ul>
+      <li class="nav-optional"><a href="/api/">API</a></li>
+      <li class="nav-optional"><a href="#pricing">Pricing</a></li>
+      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
+      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
+      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
+      <li><a href="#signup" id="nav-account" class="nav-account" onclick="navAccount(event)">Log in</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container hero-grid">
+    <div>
+      <h1>Is the ship in class?</h1>
+      <p class="lede">Look up any ship&rsquo;s classification society, IACS class status and survey dates by IMO number. One JSON API over the IACS Vessels in Class list, refreshed every Sunday.</p>
+      <form class="demo" onsubmit="runDemo(event)">
+        <label class="demo-label" for="demo-imo">Try it, no signup needed</label>
+        <div class="demo-row">
+          <input id="demo-imo" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" placeholder="7-digit IMO, e.g. 9321483" required>
+          <button class="btn btn-primary" id="demo-btn" type="submit">Look up</button>
+        </div>
+        <div class="demo-examples">Examples:<button type="button" onclick="demoExample('9811000')">Ever Given</button><button type="button" onclick="demoExample('9321483')">Emma Maersk</button><button type="button" onclick="demoExample('9703291')">MSC Oscar</button></div>
+        <div class="demo-result" id="demo-result" hidden aria-live="polite"></div>
+      </form>
+      <div class="hero-actions">
+        <a href="#signup" class="btn btn-secondary">Get a free API key</a>
+        <span class="aside">100 lookups a month free. Using Claude? <a href="/mcp.html">Add the MCP connector</a>.</span>
+      </div>
+    </div>
+
+    <figure class="record" aria-label="Example lookup result">
+      <div class="record-head">
+        <div class="name">EVER GIVEN</div>
+        <div class="imo">IMO 9811000</div>
+      </div>
+      <dl>
+        <dt>Class society</dt><dd>ABS</dd><dd class="key">class</dd>
+        <dt>Status</dt><dd><span class="st st-ok">Delivered</span></dd><dd class="key">status</dd>
+        <dt>Last survey</dt><dd>12/07/2023</dd><dd class="key">date_of_survey</dd>
+        <dt>Next survey</dt><dd>24/09/2028</dd><dd class="key">date_of_next_survey</dd>
+        <dt>Status since</dt><dd>25/10/2018</dd><dd class="key">date_of_latest_status</dd>
+      </dl>
+      <figcaption class="record-foot">One record from <code>POST /vessels</code>. Delivered means in class.<span class="keys-note"> The right-hand column is the JSON field name.</span></figcaption>
+    </figure>
+  </div>
+</header>
+
+<section id="uses" class="uses">
+  <div class="container">
+    <h2>Who uses this</h2>
+    <div class="uses-grid">
+      <article>
+        <h3><a href="/use-cases/sanctions-kyc-screening.html">Sanctions and KYC screening</a></h3>
+        <p>Flag ships whose class was suspended or withdrawn, that moved to a non-IACS society, or that have no IACS record at all, alongside your sanctions screening.</p>
+        <a class="more" href="/use-cases/sanctions-kyc-screening.html">Class checks in screening</a>
+      </article>
+      <article>
+        <h3><a href="/use-cases/charter-vetting.html">Charter vetting</a></h3>
+        <p>Before fixture, confirm a nominated ship is in class, its next survey isn&rsquo;t overdue and its status hasn&rsquo;t changed recently.</p>
+        <a class="more" href="/use-cases/charter-vetting.html">Vetting a nominated ship</a>
+      </article>
+      <article>
+        <h3><a href="/use-cases/marine-insurance.html">Marine insurance underwriting</a></h3>
+        <p>Keeping class is typically a condition of hull and machinery and P&amp;I cover. Check one ship at submission, or re-check a whole book by API.</p>
+        <a class="more" href="/use-cases/marine-insurance.html">Class checks for underwriters</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="data">
+  <div class="container split">
+    <div>
+      <h2>What a lookup returns</h2>
+      <p class="section-desc">Every ship in the IACS Vessels in Class list, classed by one of the 12 IACS member societies. IACS publishes the list only as a ZIP of CSV files. We load each Sunday&rsquo;s file and swap it in whole, so you never get a half-updated answer.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Field</th><th>What it holds</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">imo</td><td>IMO number</td></tr>
+          <tr><td class="mono">vessel_name</td><td>Ship name as IACS lists it</td></tr>
+          <tr><td class="mono">class</td><td>Society code, e.g. <code>NV</code> for DNV, <code>LRS</code> for Lloyd&rsquo;s Register</td></tr>
+          <tr><td class="mono">status</td><td>Latest IACS class status</td></tr>
+          <tr><td class="mono">date_of_survey</td><td>Date of the last survey</td></tr>
+          <tr><td class="mono">date_of_next_survey</td><td>Date the next survey is due</td></tr>
+          <tr><td class="mono">date_of_latest_status</td><td>Date the current status took effect</td></tr>
+          <tr><td class="mono">reason_for_status</td><td>Reason given for the latest change, if any</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="statuses">
+  <div class="container split">
+    <div>
+      <h2>Reading the status</h2>
+      <p class="section-desc">Five statuses cover every ship. Three mean the ship is in class. <a href="/iacs-class-status-codes.html">All statuses and reason codes</a></p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><span class="st st-ok">Delivered</span></td><td>In class since it entered the society, with no suspension or withdrawal since.</td></tr>
+          <tr><td><span class="st st-ok">Reinstated</span></td><td>In class again after a suspension.</td></tr>
+          <tr><td><span class="st st-ok">Reassigned</span></td><td>In class again after a withdrawal or transfer.</td></tr>
+          <tr><td><span class="st st-warn">Suspended</span></td><td>Class temporarily invalid, usually for an overdue survey. Can be reinstated.</td></tr>
+          <tr><td><span class="st st-bad">Withdrawn</span></td><td>The society no longer classes the ship.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="api">
+  <div class="container split">
+    <div>
+      <h2>The API</h2>
+      <p class="section-desc">Send IMO numbers, get one record per ship back as JSON.</p>
+      <ul class="facts">
+        <li><strong>Auth:</strong> an <code>x-api-key</code> header</li>
+        <li><strong>Batch:</strong> up to 100 IMO numbers per request</li>
+        <li><strong>Billing:</strong> each IMO counts as one lookup</li>
+        <li><strong>Unknown IMOs</strong> are left out of the response</li>
+      </ul>
+    </div>
+    <div>
+      <div class="code-block snippets" data-snippets>
+        <div class="code-header">
+          <div class="tabs" role="tablist"></div>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <pre>curl -X POST \
+  {{API_BASE}}/vessels \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"imos": [9811000]}'</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-header"><span class="code-title">Response</span></div>
+<pre>[{
+  <span class="key">"imo"</span>: <span class="str">"9811000"</span>,
+  <span class="key">"vessel_name"</span>: <span class="str">"EVER GIVEN"</span>,
+  <span class="key">"class"</span>: <span class="str">"ABS"</span>,
+  <span class="key">"status"</span>: <span class="str">"Delivered"</span>,
+  <span class="key">"date_of_survey"</span>: <span class="str">"12/07/2023"</span>,
+  <span class="key">"date_of_next_survey"</span>: <span class="str">"24/09/2028"</span>,
+  <span class="key">"date_of_latest_status"</span>: <span class="str">"25/10/2018"</span>,
+  <span class="key">"reason_for_status"</span>: <span class="str">""</span>
+}]</pre>
+      </div>
+      <p class="snippet-note">Log in and these examples fill in your own API key.</p>
+      <p class="api-more"><a href="/api/">Full API reference</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="mcp" class="band-dark">
+  <div class="container">
+    <h2>Look it up in Claude</h2>
+    <p class="band-lede">The same data is a remote MCP server. Add it as a connector in Claude, Claude Code, Cursor or another MCP client, then ask in plain words: &ldquo;Is IMO 9321483 in class?&rdquo;</p>
+    <div class="connector">
+      <span class="connector-label" id="mcp-url-label">Connector URL</span>
+      <div class="connector-row">
+        <code id="mcp-url" aria-labelledby="mcp-url-label">{{API_BASE}}/mcp</code>
+        <button class="copy-btn" type="button" aria-label="Copy connector URL" onclick="copyText(document.getElementById('mcp-url').textContent, this)">Copy</button>
+      </div>
+    </div>
+    <p class="band-fine">Single-ship lookups need no key. Batch lookups of up to 100 ships use your API key and count against your plan. <a href="/mcp.html">Setup steps for each client</a></p>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="container">
+    <h2>Pricing</h2>
+    <p class="section-desc">Pay by card through Stripe. Change or cancel your plan any time from your account.</p>
+    <div class="table-wrap">
+      <table class="pricing">
+        <thead><tr><th>Plan</th><th>Price</th><th>Lookups a month</th><th><span class="sr-only" style="position:absolute;left:-9999px;">Action</span></th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="plan">Free</td>
+            <td class="price">&euro;0</td>
+            <td>100</td>
+            <td><a href="#signup" class="btn btn-secondary">Get a free key</a></td>
+          </tr>
+          <tr>
+            <td class="plan">Starter</td>
+            <td class="price">&euro;49<span> /month</span></td>
+            <td>5,000</td>
+            <td><button type="button" onclick="startCheckout('starter')" class="btn btn-primary">Upgrade to Starter</button></td>
+          </tr>
+          <tr>
+            <td class="plan">Pro</td>
+            <td class="price">&euro;199<span> /month</span></td>
+            <td>50,000</td>
+            <td><button type="button" onclick="startCheckout('pro')" class="btn btn-secondary">Upgrade to Pro</button></td>
+          </tr>
+          <tr>
+            <td class="plan">Enterprise</td>
+            <td class="price">Custom</td>
+            <td>Unlimited</td>
+            <td><a href="mailto:info@wearefabbrik.com?subject=Vessel%20Class%20Finder%20-%20Enterprise" class="btn btn-secondary">Email us</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="pricing-note">Every plan gets every field, batches of up to 100 IMO numbers and the weekly refresh. No card needed for Free.</p>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="container split">
+    <div>
+      <h2>Questions</h2>
+    </div>
+    <div class="faq">
+      <details open>
+        <summary>Is there an API for IACS vessel classification data?</summary>
+        <p>IACS publishes its <em>Vessels in Class</em> data only as a downloadable ZIP/CSV file, not as an API. Vessel Class Finder scrapes that file weekly and serves it as a JSON REST API: POST a list of IMO numbers to <code>/vessels</code> with an <code>x-api-key</code> header and get each ship's classification society, class status and survey dates back.</p>
+      </details>
+      <details>
+        <summary>How do I check a ship's class status by IMO number?</summary>
+        <p>Register for a free API key, then send <code>POST /vessels</code> with body <code>{"imos": [9811000]}</code>. The response includes the classification society (for example NV for DNV, LRS for Lloyd's Register, NKK for ClassNK, BV, ABS), the class status (Delivered, Reinstated or Reassigned when in class; Suspended; Withdrawn), the last and next survey dates, and the reason for the latest status change.</p>
+      </details>
+      <details>
+        <summary>Which classification societies are covered?</summary>
+        <p>All vessels listed in the IACS Vessels in Class dataset, which covers ships classed by IACS member societies such as ABS, BV, CCS, CRS, DNV, IRS, KR, LR, ClassNK, PRS, RINA and TL.</p>
+      </details>
+      <details>
+        <summary>How often is the data updated?</summary>
+        <p>The dataset is re-downloaded from IACS every Sunday and swapped in atomically, so the API never serves a partial refresh.</p>
+      </details>
+      <details>
+        <summary>How much does the vessel classification API cost?</summary>
+        <p>The free tier includes 100 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime from your account; for Enterprise contact <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p>
+      </details>
+      <details>
+        <summary>Can I check class status from Claude or other AI assistants?</summary>
+        <p>Yes. Vessel Class Finder is also a remote MCP server. Add <code>{{API_BASE}}/mcp</code> as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, &ldquo;Is IMO 9321483 in class?&rdquo;. Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. See the <a href="/mcp.html">MCP setup guide</a>.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="signup">
+  <div class="container split">
+    <div>
+      <h2 id="signup-heading">Get your free API key</h2>
+      <p class="section-desc">100 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.</p>
+    </div>
+    <div class="signup-form">
+      <label for="signup-email">Email</label>
+      <input type="email" id="signup-email" autocomplete="email">
+      <label for="signup-password">Password <span style="font-weight:400;color:var(--ink-3);">(at least 6 characters)</span></label>
+      <input type="password" id="signup-password" autocomplete="current-password">
+      <input type="text" id="signup-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" placeholder="Leave this field empty">
+      <button class="btn btn-primary" id="signup-btn" onclick="handleSignup()">Create account</button>
+      <button class="btn btn-secondary" id="login-btn" onclick="handleLogin()" style="display:none;width:100%;margin-top:8px;">I've verified — Log in &amp; get API key</button>
+      <p class="form-fine"><span id="mode-switch">Already have an account? <a href="#" onclick="showLogin(event)">Log in</a></span> · By signing up you agree to our <a href="/terms.html">Terms of Service &amp; Privacy Policy</a>.</p>
+
+      <div id="form-message" class="form-message"></div>
+    </div>
+  </div>
+</section>
+
+<section id="account" hidden>
+  <div class="container">
+    <h2>Your account</h2>
+    <p class="section-desc">Copy one of the examples below. Your API key is already filled in.</p>
+    <div id="account-message" class="form-message" style="margin:0 0 20px;"></div>
+
+    <div class="account-card">
+      <div>
+        <h3>API key</h3>
+        <div class="key-row">
+          <div class="api-key-display" id="account-key"></div>
+          <button class="copy-btn" type="button" id="copy-key">Copy</button>
+        </div>
+      </div>
+      <div>
+        <h3>This month</h3>
+        <div class="usage-bar"><div id="usage-fill"></div></div>
+        <div class="usage-text" id="usage-text">Loading usage&hellip;</div>
+      </div>
+      <div class="plan-actions" id="plan-actions"></div>
+    </div>
+
+    <div class="code-block snippets" data-snippets>
+      <div class="code-header">
+        <div class="tabs" role="tablist"></div>
+        <button class="copy-btn" type="button">Copy</button>
+      </div>
+      <pre></pre>
+    </div>
+    <p class="account-footer">Keep your key secret: anyone with it can use your quota. <a href="#" onclick="logout(event)">Log out</a></p>
+  </div>
+</section>
+<script>
+const API = "{{API_BASE}}";
+
+// Browser storage can be unavailable (private mode, blocked cookies); never let that break the page.
+const store = {
+  get(area, k) { try { return window[area].getItem(k); } catch (e) { return null; } },
+  set(area, k, v) { try { window[area].setItem(k, v); } catch (e) {} },
+  remove(area, k) { try { window[area].removeItem(k); } catch (e) {} }
+};
+
+let apiKey = store.get("sessionStorage", "vcf_api_key");
+if (apiKey) window.vcfIdentify(store.get("sessionStorage", "vcf_user_id"));
+
+// ---------- Quick-start snippets ----------
+const SNIPPETS = {
+  "curl": (key) => `curl -X POST \\
+  ${API}/vessels \\
+  -H "x-api-key: ${key}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"imos": [9811000]}'`,
+  "Python": (key) => `import requests
+
+resp = requests.post(
+    "${API}/vessels",
+    headers={"x-api-key": "${key}"},
+    json={"imos": [9811000]},
+)
+resp.raise_for_status()
+for vessel in resp.json():
+    print(vessel["imo"], vessel["class"], vessel["status"], vessel["date_of_next_survey"])`,
+  "JavaScript": (key) => `const res = await fetch("${API}/vessels", {
+  method: "POST",
+  headers: { "x-api-key": "${key}", "Content-Type": "application/json" },
+  body: JSON.stringify({ imos: [9811000] }),
+});
+const vessels = await res.json();
+console.table(vessels);`,
+  "Google Sheets": (key) => `// Extensions > Apps Script: paste this, save, then use =VESSEL_CLASS(A2) in any cell.
+// Returns class society, status and next survey date. Each recalculation uses one lookup.
+function VESSEL_CLASS(imo) {
+  const res = UrlFetchApp.fetch("${API}/vessels", {
+    method: "post",
+    contentType: "application/json",
+    headers: { "x-api-key": "${key}" },
+    payload: JSON.stringify({ imos: [Number(imo)] }),
+  });
+  const v = JSON.parse(res.getContentText())[0];
+  return v ? [[v.class, v.status, v.date_of_next_survey]] : "Not found";
+}`
+};
+
+function copyText(text, btn) {
+  const done = () => { const t = btn.textContent; btn.textContent = "Copied"; setTimeout(() => { btn.textContent = t; }, 1500); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => {});
+}
+
+function renderSnippets() {
+  document.querySelectorAll("[data-snippets]").forEach((box) => {
+    const key = apiKey || "YOUR_API_KEY";
+    const tabs = box.querySelector(".tabs");
+    const pre = box.querySelector("pre");
+    const active = box.dataset.active || "curl";
+    tabs.innerHTML = "";
+    Object.keys(SNIPPETS).forEach((name) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      b.textContent = name;
+      b.setAttribute("aria-selected", String(name === active));
+      b.onclick = () => { box.dataset.active = name; renderSnippets(); };
+      tabs.appendChild(b);
+    });
+    pre.textContent = SNIPPETS[active](key);
+    box.querySelector(".copy-btn").onclick = (e) => {
+      copyText(pre.textContent, e.currentTarget);
+      window.vcfTrack("code_copied", { language: active, logged_in: Boolean(apiKey) });
+    };
+  });
+}
+
+// ---------- Live demo ----------
+let demoSource = "typed";
+function demoExample(imo) {
+  document.getElementById("demo-imo").value = imo;
+  demoSource = "example";
+  document.querySelector("form.demo").requestSubmit();
+}
+
+// Shareable lookup links: /?imo=9811000 runs the demo on load.
+function demoFromLink() {
+  const imo = new URLSearchParams(location.search).get("imo");
+  if (!imo || !/^\d{7}$/.test(imo)) return;
+  document.getElementById("demo-imo").value = imo;
+  demoSource = "link";
+  document.querySelector("form.demo").requestSubmit();
+}
+
+async function runDemo(e) {
+  e.preventDefault();
+  const source = demoSource;
+  demoSource = "typed";
+  const imo = document.getElementById("demo-imo").value.trim();
+  const out = document.getElementById("demo-result");
+  const btn = document.getElementById("demo-btn");
+  out.hidden = false;
+  if (!/^\d{7}$/.test(imo)) { out.innerHTML = '<p class="error">IMO numbers have 7 digits.</p>'; return; }
+
+  btn.disabled = true;
+  btn.textContent = "Looking up...";
+  try {
+    const res = await fetch(API + "/demo/" + imo);
+    const data = await res.json();
+    window.vcfTrack("demo_lookup", { result: res.ok ? "found" : res.status === 404 ? "not_found" : res.status === 429 ? "rate_limited" : "error", source });
+    if (!res.ok) {
+      out.innerHTML = '<p class="error">' + escapeHtml(data.error || "Lookup failed.") + "</p>" +
+        (res.status === 404 ? '<p class="note">We cover the 12 IACS societies\' public dataset. The ship may be classed by a non-IACS society, unclassed, or the IMO number may be wrong. Try <a href="#" onclick="demoExample(\'9811000\'); return false;">Ever Given (9811000)</a>.</p>' : "") +
+        (res.status === 429 ? '<p class="note"><a href="#signup">Get a free API key</a> for 100 lookups a month.</p>' : "");
+      return;
+    }
+    const rows = [
+      ["Class society", data.class],
+      ["Status", data.status],
+      ["Last survey", data.date_of_survey],
+      ["Next survey", data.date_of_next_survey],
+      ["Status changed", data.date_of_latest_status],
+      ["Reason", data.reason_for_status]
+    ].filter(([, v]) => v);
+    out.innerHTML = "<h3>" + escapeHtml(data.vessel_name) + " &middot; IMO " + escapeHtml(data.imo) + "</h3><dl>" +
+      rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + escapeHtml(v) + "</dd>").join("") + "</dl>" +
+      '<p class="note">Need this for a whole fleet? <a href="#signup">Get a free API key</a> and look up 100 ships per request.</p>';
+  } catch (err) {
+    out.innerHTML = '<p class="error">Network error. Please try again.</p>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Look up";
+  }
+}
+
+// ---------- Account & billing ----------
+const PLAN_NAMES = { free: "Free", starter: "Starter", pro: "Pro", enterprise: "Enterprise" };
+
+// Header link: "Log in" when logged out, "Account" when logged in.
+function navAccount(e) {
+  e.preventDefault();
+  if (apiKey) {
+    document.getElementById("account").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+  showLogin();
+  document.getElementById("signup").scrollIntoView({ behavior: "smooth" });
+}
+
+function showAccount() {
+  const section = document.getElementById("account");
+  section.hidden = false;
+  document.getElementById("nav-account").textContent = "Account";
+  document.getElementById("account-key").textContent = apiKey;
+  document.getElementById("copy-key").onclick = (e) => {
+    copyText(apiKey, e.currentTarget);
+    window.vcfTrack("api_key_copied");
+  };
+  renderSnippets();
+  loadUsage();
+}
+
+function accountMessage(type, html) {
+  setMsg(document.getElementById("account-message"), type, html);
+}
+
+async function loadUsage() {
+  try {
+    const res = await fetch(API + "/usage", { headers: { "x-api-key": apiKey } });
+    if (res.status === 403) { logout(); return null; }
+    const u = await res.json();
+    const unlimited = u.limit === "unlimited";
+    const pct = unlimited ? 0 : Math.min(100, Math.round((u.used / u.limit) * 100));
+    const fill = document.getElementById("usage-fill");
+    fill.style.width = pct + "%";
+    fill.className = pct >= 100 ? "full" : pct >= 80 ? "warn" : "";
+    document.getElementById("usage-text").innerHTML =
+      "<strong>" + u.used.toLocaleString() + "</strong> of " + (unlimited ? "unlimited" : u.limit.toLocaleString()) +
+      " lookups used &middot; <strong>" + (PLAN_NAMES[u.plan] || u.plan) + "</strong> plan";
+    renderPlanActions(u.plan);
+    return u;
+  } catch (e) {
+    document.getElementById("usage-text").textContent = "Couldn't load usage right now.";
+    return null;
+  }
+}
+
+function renderPlanActions(plan) {
+  const el = document.getElementById("plan-actions");
+  const btn = (label, onclick, primary) =>
+    '<button type="button" class="btn ' + (primary ? "btn-primary" : "btn-secondary") + '" onclick="' + onclick + '">' + label + "</button>";
+  const enterprise = '<a class="btn btn-secondary" href="mailto:info@wearefabbrik.com?subject=Vessel%20Class%20Finder%20-%20Enterprise">Talk to us about Enterprise</a>';
+  if (plan === "free") {
+    el.innerHTML = btn("Upgrade to Starter &middot; €49/mo", "startCheckout('starter')", true) + btn("Upgrade to Pro &middot; €199/mo", "startCheckout('pro')");
+  } else if (plan === "starter") {
+    el.innerHTML = btn("Upgrade to Pro", "openPortal()", true) + btn("Manage billing", "openPortal()");
+  } else if (plan === "pro") {
+    el.innerHTML = btn("Manage billing", "openPortal()") + enterprise;
+  } else {
+    el.innerHTML = enterprise;
+  }
+}
+
+async function startCheckout(plan) {
+  window.vcfTrack("upgrade_clicked", { plan, logged_in: Boolean(apiKey) });
+  if (!apiKey) {
+    // Remember the choice across the email-verification round trip.
+    store.set("localStorage", "vcf_pending_plan", plan);
+    const { msg } = getInputs();
+    setMsg(msg, "success", "Create a free account or log in first, then we'll take you straight to checkout for <strong>" + PLAN_NAMES[plan] + "</strong>.");
+    showLogin();
+    document.getElementById("signup").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+  store.remove("localStorage", "vcf_pending_plan");
+  showAccount();
+  accountMessage("success", "Opening secure checkout&hellip;");
+  document.getElementById("account").scrollIntoView({ behavior: "smooth" });
+  try {
+    const res = await fetch(API + "/billing/checkout", {
+      method: "POST",
+      headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ plan })
+    });
+    const data = await res.json();
+    if (res.ok && data.url) { window.location.href = data.url; return; }
+    if (data.portal) { openPortal(); return; }
+    accountMessage("error", escapeHtml(data.error || "Couldn't start checkout.") + (res.status === 503 ? "" :
+      ' You can also email <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.'));
+  } catch (e) {
+    accountMessage("error", "Network error. Please try again.");
+  }
+}
+
+async function openPortal() {
+  window.vcfTrack("billing_portal_opened");
+  accountMessage("success", "Opening billing portal&hellip;");
+  try {
+    const res = await fetch(API + "/billing/portal", { method: "POST", headers: { "x-api-key": apiKey } });
+    const data = await res.json();
+    if (res.ok && data.url) { window.location.href = data.url; return; }
+    accountMessage("error", escapeHtml(data.error || "Couldn't open the billing portal."));
+  } catch (e) {
+    accountMessage("error", "Network error. Please try again.");
+  }
+}
+
+function logout(e) {
+  if (e) e.preventDefault();
+  apiKey = null;
+  store.remove("sessionStorage", "vcf_api_key");
+  store.remove("sessionStorage", "vcf_user_id");
+  window.vcfResetIdentity();
+  document.getElementById("account").hidden = true;
+  document.getElementById("nav-account").textContent = "Log in";
+  renderSnippets();
+}
+
+// Back from Stripe: the webhook may land a few seconds after the redirect, so poll briefly.
+async function handleCheckoutReturn() {
+  const params = new URLSearchParams(location.search);
+  const result = params.get("checkout");
+  if (!result) return;
+  window.vcfTrack("checkout_returned", { result });
+  history.replaceState(null, "", location.pathname + location.hash);
+  if (!apiKey) return;
+  if (result === "cancel") { showAccount(); accountMessage("error", "Checkout cancelled. You haven't been charged."); return; }
+  accountMessage("success", "Payment received. Activating your plan&hellip;");
+  for (let i = 0; i < 6; i++) {
+    const u = await loadUsage();
+    if (u && u.plan !== "free") {
+      accountMessage("success", "<strong>You're on " + (PLAN_NAMES[u.plan] || u.plan) + ".</strong> Thanks for subscribing! Your new limit is active now.");
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  accountMessage("success", "Payment received. Your plan can take a minute to activate; refresh this page shortly.");
+}
+
+function getInputs() {
+  return {
+    email: document.getElementById("signup-email").value.trim(),
+    password: document.getElementById("signup-password").value,
+    website: document.getElementById("signup-website").value,
+    msg: document.getElementById("form-message"),
+    signupBtn: document.getElementById("signup-btn"),
+    loginBtn: document.getElementById("login-btn")
+  };
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function setMsg(msg, type, html) {
+  msg.className = "form-message " + type;
+  msg.removeAttribute("style");
+  msg.innerHTML = html;
+}
+
+// Switch the form between creating an account and logging in to an existing one.
+function showLogin(e) {
+  if (e) e.preventDefault();
+  const { signupBtn, loginBtn } = getInputs();
+  document.getElementById("signup-heading").textContent = "Log in to your account";
+  signupBtn.style.display = "none";
+  loginBtn.className = "btn btn-primary";
+  loginBtn.style.display = "block";
+  loginBtn.style.marginTop = "0";
+  loginBtn.dataset.label = "Log in";
+  loginBtn.textContent = "Log in";
+  loginBtn.disabled = false;
+  document.getElementById("mode-switch").innerHTML = 'New here? <a href="#" onclick="showSignup(event)">Create a free account</a>';
+  document.getElementById("signup-email").focus();
+}
+
+function showSignup(e) {
+  if (e) e.preventDefault();
+  const { signupBtn, loginBtn } = getInputs();
+  document.getElementById("signup-heading").textContent = "Get your free API key";
+  signupBtn.style.display = "block";
+  loginBtn.style.display = "none";
+  document.getElementById("mode-switch").innerHTML = 'Already have an account? <a href="#" onclick="showLogin(event)">Log in</a>';
+  document.getElementById("signup-email").focus();
+}
+
+async function handleSignup() {
+  const { email, password, website, msg, signupBtn, loginBtn } = getInputs();
+
+  if (!email || !password) { setMsg(msg, "error", "Please enter both email and password."); return; }
+  if (password.length < 6) { setMsg(msg, "error", "Password must be at least 6 characters."); return; }
+
+  signupBtn.disabled = true;
+  signupBtn.textContent = "Creating account...";
+
+  try {
+    const regRes = await fetch(API + "/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, website })
+    });
+    const regData = await regRes.json();
+
+    if (!regRes.ok) {
+      setMsg(msg, "error", escapeHtml(regData.error || "Registration failed."));
+      signupBtn.disabled = false;
+      signupBtn.textContent = "Create Account";
+      return;
+    }
+
+    setMsg(msg, "success",
+      "<strong>Almost there!</strong> We've sent a verification link to <strong>" + escapeHtml(email) + "</strong>. " +
+      "Click it to activate your account, then log in below to get your API key." +
+      '<p style="margin-top:10px;font-size:13px;">Didn\'t get it? <a href="#" onclick="handleResend(event)">Resend email</a></p>');
+    window.vcfTrack("signup_submitted");
+    signupBtn.textContent = "Account created";
+    signupBtn.disabled = true;
+    loginBtn.dataset.label = "I've verified — Log in & get API key";
+    loginBtn.textContent = loginBtn.dataset.label;
+    loginBtn.style.display = "block";
+  } catch (e) {
+    setMsg(msg, "error", "Network error. Please try again.");
+    signupBtn.disabled = false;
+    signupBtn.textContent = "Create Account";
+  }
+}
+
+async function handleLogin() {
+  const { email, password, msg, loginBtn } = getInputs();
+
+  if (!email || !password) { setMsg(msg, "error", "Enter the email and password you signed up with."); return; }
+
+  loginBtn.disabled = true;
+  loginBtn.textContent = "Logging in...";
+
+  try {
+    const loginRes = await fetch(API + "/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password })
+    });
+    const loginData = await loginRes.json();
+
+    if (!loginRes.ok) {
+      if (loginData.unverified) {
+        setMsg(msg, "error",
+          "Your email isn't verified yet. Check your inbox for the link. " +
+          '<a href="#" onclick="handleResend(event)">Resend email</a>');
+      } else {
+        setMsg(msg, "error", escapeHtml(loginData.error || "Login failed."));
+      }
+      loginBtn.disabled = false;
+      loginBtn.textContent = loginBtn.dataset.label || "Log in";
+      return;
+    }
+
+    apiKey = loginData.apiKey;
+    store.set("sessionStorage", "vcf_api_key", apiKey);
+    store.set("sessionStorage", "vcf_user_id", loginData.userId);
+    window.vcfIdentify(loginData.userId);
+    window.vcfTrack("login");
+    setMsg(msg, "success", "You're in! Your API key and ready-to-run examples are below.");
+    loginBtn.textContent = "Done!";
+
+    const pendingPlan = store.get("localStorage", "vcf_pending_plan");
+    if (pendingPlan) { startCheckout(pendingPlan); return; }
+    showAccount();
+    document.getElementById("account").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    setMsg(msg, "error", "Network error. Please try again.");
+    loginBtn.disabled = false;
+    loginBtn.textContent = loginBtn.dataset.label || "Log in";
+  }
+}
+
+async function handleResend(e) {
+  if (e) e.preventDefault();
+  const { email, msg } = getInputs();
+  if (!email) { setMsg(msg, "error", "Enter your email address first."); return; }
+  try {
+    await fetch(API + "/resend-verification", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email })
+    });
+    setMsg(msg, "success", "If that account exists and is unverified, a new link is on its way to " + escapeHtml(email) + ".");
+  } catch (e) {
+    setMsg(msg, "error", "Network error. Please try again.");
+  }
+}
+
+renderSnippets();
+if (apiKey) showAccount();
+handleCheckoutReturn();
+demoFromLink();
+</script>
+
+<footer>
+  <div class="container foot-grid">
+    <div>
+      <a href="/" class="logo">vessel<span>class</span>finder</a>
+      <p>IACS class status by IMO number. Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a>.</p>
+    </div>
+    <div>
+      <h3>Product</h3>
+      <ul>
+        <li><a href="/api/">API reference</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+        <li><a href="/mcp.html">MCP server for Claude</a></li>
+        <li><a href="https://github.com/tsolman/vessel-class-finder" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Reference</h3>
+      <ul>
+        <li><a href="/class-societies/">Classification societies</a></li>
+        <li><a href="/iacs-class-status-codes.html">IACS status codes</a></li>
+        <li><a href="/blog/">Guides</a></li>
+        <li><a href="/terms.html">Terms &amp; Privacy</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Use cases</h3>
+      <ul>
+        <li><a href="/use-cases/sanctions-kyc-screening.html">Sanctions &amp; KYC</a></li>
+        <li><a href="/use-cases/charter-vetting.html">Charter vetting</a></li>
+        <li><a href="/use-cases/marine-insurance.html">Marine insurance</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,13 +1,17 @@
 // Generates the static SEO pages under docs/ from stats.json (fleet numbers),
 // societies.json (society facts) and use-cases.json (use-case copy), and rewrites
-// docs/sitemap.xml. Run: node scripts/seo/build.mjs
+// docs/sitemap.xml. It also copies the hand-written pages in scripts/seo/static/ (the homepage,
+// the API guide, llms.txt, seo-demo.js) into docs/. Edit those sources, not their copies in docs/.
+// Any "{{API_BASE}}" in a page or source is replaced with API_BASE from config.mjs.
+// Run: node scripts/seo/build.mjs
 import fs from "fs";
 import path from "path";
+import { SITE, API_BASE as API, MCP_URL } from "./config.mjs";
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const DOCS = path.join(ROOT, "docs");
-const SITE = "https://vesselclassfinder.com";
-const API = "https://vessel-class-finder-production.up.railway.app";
+const STATIC = new URL("./static/", import.meta.url).pathname;
+const withApi = (s) => s.replaceAll("{{API_BASE}}", API);
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), "utf8"));
 const stats = read("./stats.json");
@@ -83,10 +87,10 @@ ${ld}
     <ul>
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
       <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
-      <li class="nav-secondary"><a href="/blog/">Blog</a></li>
+      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
       <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
-      <li><a href="/#api">API</a></li>
-      <li><a href="/#pricing">Pricing</a></li>
+      <li class="nav-optional"><a href="/api/">API</a></li>
+      <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
       <li><a href="/#signup" class="nav-account">Get API key</a></li>
     </ul>
   </div>
@@ -104,7 +108,7 @@ ${body}
 
 <footer>
   <div>
-    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/mcp.html">MCP server for Claude</a> &middot; ${useCases.map((u) => `<a href="/use-cases/${u.slug}.html">${esc(u.h1)}</a>`).join(" &middot; ")}</p>
+    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/blog/">Guides</a> &middot; <a href="/mcp.html">MCP server for Claude</a> &middot; ${useCases.map((u) => `<a href="/use-cases/${u.slug}.html">${esc(u.h1)}</a>`).join(" &middot; ")}</p>
     <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a> &middot; <a href="/terms.html">Terms &amp; Privacy</a></p>
   </div>
 </footer>
@@ -336,7 +340,7 @@ ${demoBox("Check a ship's current status by IMO number (free, no signup)")}
   <h2>Status in the API</h2>
   <p>Every record from <code>/vessels</code> includes <code>status</code>, <code>reason_for_status</code> and <code>date_of_latest_status</code>, so you can filter a fleet for suspended or withdrawn ships in one request:</p>
 <pre><code>{
-  "imo": 1000617,
+  "imo": "1000617",
   "class": "LRS",
   "status": "Withdrawn",
   "reason_for_status": "Survey overdue",
@@ -465,7 +469,6 @@ ${cta}`;
 
 // ---------- MCP connector docs ----------
 function mcpPage() {
-    const MCP_URL = `${API}/mcp`;
     const faq = [
         { q: "Can Claude check a ship's class status?",
           a: `Yes. Add Vessel Class Finder as a connector (URL ${MCP_URL}) and ask Claude, for example, "Is IMO 9321483 in class?". Claude calls the lookup_vessel tool and answers from the IACS Vessels in Class data.` },
@@ -539,19 +542,157 @@ ${faqBlock(faq)}
     });
 }
 
+// ---------- API reference ----------
+function apiPage() {
+    const ep = (method, p, auth, does) => `      <tr><td class="method">${method}</td><td><code>${p}</code></td><td>${auth}</td><td>${does}</td></tr>`;
+    const faq = [
+        { q: "What is the base URL of the Vessel Class Finder API?",
+          a: `${API}. Send your API key in the x-api-key header and JSON request bodies with Content-Type: application/json.` },
+        { q: "How many IMO numbers can I send in one request?",
+          a: "Up to 100. Each IMO number in the request counts as one lookup against your monthly plan, whether or not it is found." },
+        { q: "What happens to IMO numbers that are not in the IACS data?",
+          a: "They are left out of the response, so the array can be shorter than the list you sent. Compare the imo field of each record with your list to find the missing ones." },
+        { q: "What date format does the API use?",
+          a: "Survey and status dates are DD/MM/YYYY strings, for example 24/09/2028, as IACS publishes them. A field is an empty string when IACS gives no date." },
+    ];
+    const body = `
+  <div class="answer"><p>One REST endpoint does the work: <code>POST /vessels</code> takes up to 100 IMO numbers and returns each ship's IACS classification society, class status, survey dates and the reason for its latest status change, as JSON. Authenticate with an <code>x-api-key</code> header. Base URL: <code>${API}</code></p></div>
+
+  <h2 id="auth">Base URL and authentication</h2>
+  <ul>
+    <li><strong>Base URL:</strong> <code>${API}</code></li>
+    <li><strong>Auth:</strong> send your key in the <code>x-api-key</code> header. <a href="/#signup">Get a free key</a> (100 lookups a month).</li>
+    <li><strong>Format:</strong> JSON in, JSON out. Send <code>Content-Type: application/json</code> with request bodies.</li>
+  </ul>
+
+  <h2 id="vessels">Look up ships: <code>POST /vessels</code></h2>
+  <p>Send an array of up to 100 IMO numbers as integers.</p>
+<pre><code>curl -X POST ${API}/vessels \\
+  -H "x-api-key: YOUR_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"imos": [9811000]}'</code></pre>
+  <p>The response is an array with one record per ship found:</p>
+<pre><code>[{
+  "imo": "9811000",
+  "vessel_name": "EVER GIVEN",
+  "class": "ABS",
+  "status": "Delivered",
+  "date_of_survey": "12/07/2023",
+  "date_of_next_survey": "24/09/2028",
+  "date_of_latest_status": "25/10/2018",
+  "reason_for_status": ""
+}]</code></pre>
+  <p class="note">Shortened: records also carry <code>update_date</code>, listed with the other fields below.</p>
+  <ul>
+    <li>Each IMO number in the request counts as one lookup, found or not.</li>
+    <li>IMO numbers not in the IACS data are left out of the response.</li>
+    <li>Records come back in no fixed order. Match them to your list by <code>imo</code>.</li>
+  </ul>
+
+  <h2 id="fields">Response fields</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Field</th><th>Type</th><th>What it holds</th></tr></thead>
+    <tbody>
+      <tr><td><code>imo</code></td><td>string</td><td>IMO number as a string of digits, e.g. <code>"9811000"</code>. Send IMOs as integers; they come back as strings</td></tr>
+      <tr><td><code>vessel_name</code></td><td>string</td><td>Ship name as IACS lists it</td></tr>
+      <tr><td><code>class</code></td><td>string</td><td>IACS society code, e.g. <code>NV</code> for DNV. <a href="/class-societies/">All 12 codes</a></td></tr>
+      <tr><td><code>status</code></td><td>string</td><td>Delivered, Reinstated, Reassigned, Suspended or Withdrawn. <a href="/iacs-class-status-codes.html">What each means</a></td></tr>
+      <tr><td><code>date_of_survey</code></td><td>string</td><td>Last survey, DD/MM/YYYY</td></tr>
+      <tr><td><code>date_of_next_survey</code></td><td>string</td><td>Next survey due, DD/MM/YYYY</td></tr>
+      <tr><td><code>date_of_latest_status</code></td><td>string</td><td>Date the current status took effect, DD/MM/YYYY</td></tr>
+      <tr><td><code>reason_for_status</code></td><td>string</td><td>Reason recorded with the latest status change; empty if none</td></tr>
+      <tr><td><code>update_date</code></td><td>string</td><td>Date IACS last updated the ship's entry, DD/MM/YY; empty if not given</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Dates are strings exactly as IACS publishes them. An empty string means IACS gives no date.</p>
+
+  <h2 id="usage">Check your usage: <code>GET /usage</code></h2>
+<pre><code>curl ${API}/usage -H "x-api-key: YOUR_API_KEY"
+
+{"month": "2026-12", "used": 42, "limit": 100, "plan": "free"}</code></pre>
+  <p><code>limit</code> is <code>"unlimited"</code> on Enterprise. Counts reset at the start of each calendar month (UTC).</p>
+
+  <h2 id="endpoints">All endpoints</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Method</th><th>Path</th><th>Auth</th><th>Does</th></tr></thead>
+    <tbody>
+${[
+    ep("POST", "/vessels", "API key", "Look up 1–100 ships by IMO number"),
+    ep("GET", "/usage", "API key", "This month&rsquo;s lookups, your limit and plan"),
+    ep("GET", "/subscription", "API key", "Your paid subscription&rsquo;s status and renewal date"),
+    ep("GET", "/api-keys", "API key", "List your API keys"),
+    ep("DELETE", "/api-keys/:key", "API key", "Revoke an API key. Logging in again issues a new one if none is left"),
+    ep("POST", "/register", "None", "Create an account from <code>email</code> and <code>password</code>; sends a confirmation email"),
+    ep("POST", "/resend-verification", "None", "Send the confirmation email again"),
+    ep("POST", "/login", "None", "Returns a session token and your API key once your email is confirmed"),
+    ep("POST", "/billing/checkout", "API key", "Start a Stripe checkout for the Starter or Pro plan"),
+    ep("POST", "/billing/portal", "API key", "Open the Stripe billing portal to change or cancel a plan"),
+    ep("POST", "/mcp", "Optional", `Remote MCP server for Claude and other AI assistants. <a href="/mcp.html">Setup</a>`),
+].join("\n")}
+    </tbody>
+  </table></div>
+
+  <h2 id="errors">Errors and limits</h2>
+  <p>Errors come back as JSON with an <code>error</code> message.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Status</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><code>400</code></td><td>The body isn&rsquo;t <code>{"imos": [...]}</code>, the list is empty or has more than 100 entries, or an IMO isn&rsquo;t a positive integer of up to 7 digits (the response lists up to 10 invalid ones)</td></tr>
+      <tr><td><code>403</code></td><td>Missing, invalid or revoked API key</td></tr>
+      <tr><td><code>429</code></td><td>Monthly lookup limit reached (the response includes <code>usage</code>, <code>limit</code>, <code>plan</code> and <code>upgrade_url</code>), or more than 100 requests in 15 minutes from one client</td></tr>
+      <tr><td><code>500</code></td><td>Server error. Lookups may already have been counted, so check <code>GET /usage</code> before retrying a large batch</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2 id="examples">Examples in other languages</h2>
+  <p>The <a href="/#api">homepage</a> has the same request in curl, Python, JavaScript and Google Sheets; log in and they fill in your key. For a walkthrough, read <a href="/blog/vessel-classification-api.html">how to query class status by IMO number</a>.</p>
+${cta}
+${faqBlock(faq)}`;
+    return page({
+        urlPath: "/api/",
+        title: "Vessel Class Finder API Reference: Endpoints, Fields, Errors",
+        description: "Reference for the Vessel Class Finder REST API: POST /vessels with up to 100 IMO numbers, response fields, usage, every endpoint, errors and limits.",
+        h1: "API reference",
+        breadcrumb: [{ name: "API reference" }],
+        body,
+        meta: "Data from the IACS Vessels in Class dataset, refreshed weekly.",
+        ogType: "website",
+        jsonld: [faqLd(faq)],
+        wide: true,
+    });
+}
+
 // ---------- write ----------
 const written = [];
 function write(urlPath, html) {
     const file = path.join(DOCS, urlPath.endsWith("/") ? urlPath + "index.html" : urlPath);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, html);
+    fs.writeFileSync(file, withApi(html));
     written.push(urlPath);
 }
+
+// Hand-written pages: copy scripts/seo/static/** to the same path under docs/, filling in the API base.
+const GENERATED_NOTE = { ".html": (src) => `<!-- Built from scripts/seo/static/${src} by scripts/seo/build.mjs. Edit that file, not this copy. -->\n`,
+                         ".js": (src) => `// Built from scripts/seo/static/${src} by scripts/seo/build.mjs. Edit that file, not this copy.\n` };
+function copyStatic(dir = "") {
+    for (const entry of fs.readdirSync(path.join(STATIC, dir), { withFileTypes: true })) {
+        const rel = path.join(dir, entry.name);
+        if (entry.isDirectory()) { copyStatic(rel); continue; }
+        let out = withApi(fs.readFileSync(path.join(STATIC, rel), "utf8"));
+        const note = GENERATED_NOTE[path.extname(rel)];
+        if (note) out = out.startsWith("<!DOCTYPE html>") ? out.replace("<!DOCTYPE html>\n", `<!DOCTYPE html>\n${note(rel)}`) : note(rel) + out;
+        const file = path.join(DOCS, rel);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, out);
+    }
+}
+copyStatic();
 
 write("/class-societies/", hubPage());
 for (const soc of societies) write(`/class-societies/${soc.slug}.html`, societyPage(soc));
 write("/iacs-class-status-codes.html", glossaryPage());
 write("/mcp.html", mcpPage());
+write("/api/", apiPage());
 for (const u of useCases) write(`/use-cases/${u.slug}.html`, useCasePage(u));
 write("/blog/", blogIndexPage());
 for (const p of posts) write(postPath(p), blogPostPage(p));

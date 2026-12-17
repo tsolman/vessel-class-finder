@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Built from scripts/seo/static/blog/vessel-classification-api.html by scripts/seo/build.mjs. Edit that file, not this copy. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -30,168 +31,7 @@
     "proficiencyLevel": "Beginner"
   }
   </script>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    :root {
-      --bg: #0a0e17;
-      --surface: #111827;
-      --border: #1e293b;
-      --text: #e2e8f0;
-      --text-muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --green: #22c55e;
-      --code-bg: #0d1117;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.7;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    a { color: var(--accent); text-decoration: none; }
-    a:hover { color: var(--accent-hover); }
-
-    /* Nav */
-    nav {
-      padding: 16px 0;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      background: rgba(10, 14, 23, 0.92);
-      backdrop-filter: blur(12px);
-      z-index: 10;
-    }
-    nav .nav-inner {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 0 24px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .logo { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
-    .logo span { color: var(--accent); }
-    nav ul { list-style: none; display: flex; gap: 28px; }
-    nav ul a { color: var(--text-muted); font-size: 14px; font-weight: 500; }
-    nav ul a:hover { color: var(--text); }
-
-    /* Article */
-    article {
-      max-width: 680px;
-      margin: 0 auto;
-      padding: 60px 24px 80px;
-    }
-
-    .breadcrumb {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 32px;
-    }
-    .breadcrumb a { color: var(--text-muted); }
-    .breadcrumb a:hover { color: var(--text); }
-
-    h1 {
-      font-size: clamp(28px, 4vw, 36px);
-      font-weight: 800;
-      line-height: 1.2;
-      letter-spacing: -0.5px;
-      margin-bottom: 16px;
-    }
-
-    .meta {
-      font-size: 14px;
-      color: var(--text-muted);
-      margin-bottom: 40px;
-      padding-bottom: 32px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    h2 {
-      font-size: 22px;
-      font-weight: 700;
-      margin: 40px 0 12px;
-      letter-spacing: -0.3px;
-    }
-
-    p { margin-bottom: 16px; color: var(--text); font-size: 16px; }
-
-    ul, ol { margin: 0 0 16px 20px; color: var(--text); }
-    li { margin-bottom: 6px; font-size: 16px; }
-
-    /* Code */
-    pre {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 20px;
-      overflow-x: auto;
-      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-      font-size: 13px;
-      line-height: 1.6;
-      margin: 16px 0 24px;
-    }
-    code {
-      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
-      font-size: 14px;
-      background: var(--surface);
-      padding: 2px 6px;
-      border-radius: 4px;
-    }
-    pre code { background: none; padding: 0; }
-
-    /* Table */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 16px 0 24px;
-      font-size: 14px;
-    }
-    th, td {
-      text-align: left;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--border);
-    }
-    th { color: var(--text-muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
-
-    /* CTA box */
-    .cta-box {
-      background: var(--surface);
-      border: 1px solid var(--accent);
-      border-radius: 10px;
-      padding: 28px;
-      margin: 40px 0;
-      text-align: center;
-    }
-    .cta-box h3 { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
-    .cta-box p { color: var(--text-muted); font-size: 15px; margin-bottom: 16px; }
-    .btn {
-      display: inline-block;
-      padding: 12px 28px;
-      border-radius: 8px;
-      font-size: 15px;
-      font-weight: 600;
-      background: var(--accent);
-      color: #fff;
-      transition: background 0.2s;
-    }
-    .btn:hover { background: var(--accent-hover); color: #fff; }
-
-    /* Footer */
-    footer {
-      padding: 32px 0;
-      border-top: 1px solid var(--border);
-      text-align: center;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-    footer a { color: var(--text-muted); }
-    footer a:hover { color: var(--text); }
-  </style>
+  <link rel="stylesheet" href="/seo.css">
   <script src="/analytics.js"></script>
 </head>
 <body>
@@ -200,11 +40,13 @@
   <div class="nav-inner">
     <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
-      <li><a href="/">Home</a></li>
-      <li><a href="/blog/">Blog</a></li>
-      <li><a href="/#api">API</a></li>
-      <li><a href="/#pricing">Pricing</a></li>
-      <li><a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a></li>
+      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
+      <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
+      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
+      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
+      <li class="nav-optional"><a href="/api/">API</a></li>
+      <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
+      <li><a href="/#signup" class="nav-account">Get API key</a></li>
     </ul>
   </div>
 </nav>
@@ -268,7 +110,7 @@
 
   <p>Register for an API key:</p>
 
-<pre><code>curl -X POST https://vessel-class-finder-production.up.railway.app/register \
+<pre><code>curl -X POST https://api.vesselclassfinder.com/register \
   -H "Content-Type: application/json" \
   -d '{"email": "you@company.com", "password": "your-password"}'</code></pre>
 
@@ -276,7 +118,7 @@
 
   <p>Once verified, log in to receive your API key:</p>
 
-<pre><code>curl -X POST https://vessel-class-finder-production.up.railway.app/login \
+<pre><code>curl -X POST https://api.vesselclassfinder.com/login \
   -H "Content-Type: application/json" \
   -d '{"email": "you@company.com", "password": "your-password"}'
 
@@ -285,7 +127,7 @@
 
   <p>Query vessels by IMO number:</p>
 
-<pre><code>curl -X POST https://vessel-class-finder-production.up.railway.app/vessels \
+<pre><code>curl -X POST https://api.vesselclassfinder.com/vessels \
   -H "x-api-key: your-api-key" \
   -H "Content-Type: application/json" \
   -d '{"imos": [9811000]}'</code></pre>
@@ -294,7 +136,7 @@
 
 <pre><code>[
   {
-    "imo": 9811000,
+    "imo": "9811000",
     "vessel_name": "EVER GIVEN",
     "class": "ABS",
     "status": "Delivered",
@@ -343,7 +185,7 @@
     <a href="/#pricing" class="btn">Get Free API Key</a>
   </div>
 
-  <p>The full API reference and source code are available on <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a>.</p>
+  <p>Every endpoint, field and error is in the <a href="/api/">API reference</a>. The source code is on <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a>.</p>
 
 </article>
 

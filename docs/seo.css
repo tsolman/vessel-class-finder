@@ -50,7 +50,8 @@ nav .nav-inner {
   align-items: center;
   gap: 24px;
 }
-.logo { font-family: var(--serif); font-size: 19px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.2px; white-space: nowrap; }
+.logo { font-family: var(--sans); font-size: 17px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.3px; white-space: nowrap; }
+.logo span { color: var(--link); }
 .logo:hover { color: var(--ink); }
 nav ul { list-style: none; display: flex; gap: 22px; align-items: center; margin: 0; }
 nav ul li { margin: 0; font-size: 14px; }

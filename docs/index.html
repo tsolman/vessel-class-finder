@@ -129,7 +129,8 @@
       border-bottom: 1px solid var(--rule);
     }
     nav .container { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 24px; }
-    .logo { font-family: var(--serif); font-size: 19px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.2px; white-space: nowrap; }
+    .logo { font-family: var(--sans); font-size: 17px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.3px; white-space: nowrap; }
+    .logo span { color: var(--link); }
     .logo:hover { color: var(--ink); }
     nav ul { list-style: none; display: flex; gap: 22px; align-items: center; }
     nav ul a { color: var(--ink-2); font-size: 14px; text-decoration: none; white-space: nowrap; }
@@ -355,7 +356,7 @@
 
 <nav>
   <div class="container">
-    <a href="/" class="logo">Vessel Class Finder</a>
+    <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
       <li class="nav-optional"><a href="#api">API</a></li>
       <li class="nav-optional"><a href="#pricing">Pricing</a></li>
@@ -1095,7 +1096,7 @@ demoFromLink();
 <footer>
   <div class="container foot-grid">
     <div>
-      <a href="/" class="logo">Vessel Class Finder</a>
+      <a href="/" class="logo">vessel<span>class</span>finder</a>
       <p>IACS class status by IMO number. Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a>.</p>
     </div>
     <div>

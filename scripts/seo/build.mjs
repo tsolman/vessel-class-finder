@@ -79,7 +79,7 @@ ${ld}
 
 <nav>
   <div class="nav-inner">
-    <a href="/" class="logo">Vessel Class Finder</a>
+    <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
       <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>

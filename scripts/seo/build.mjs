@@ -84,6 +84,7 @@ ${ld}
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
       <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
       <li class="nav-secondary"><a href="/blog/">Blog</a></li>
+      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
       <li><a href="/#api">API</a></li>
       <li><a href="/#pricing">Pricing</a></li>
       <li><a href="/#signup" class="nav-account">Get API key</a></li>
@@ -103,7 +104,7 @@ ${body}
 
 <footer>
   <div>
-    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/blog/">Blog</a> &middot; ${useCases.map((u) => `<a href="/use-cases/${u.slug}.html">${esc(u.h1)}</a>`).join(" &middot; ")}</p>
+    <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/blog/">Blog</a> &middot; <a href="/mcp.html">MCP server for Claude</a> &middot; ${useCases.map((u) => `<a href="/use-cases/${u.slug}.html">${esc(u.h1)}</a>`).join(" &middot; ")}</p>
     <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a> &middot; <a href="/terms.html">Terms &amp; Privacy</a></p>
   </div>
 </footer>
@@ -526,7 +527,7 @@ claude mcp add --transport http vessel-class-finder ${MCP_URL} \\
   <h2>Limits</h2>
   <p>Data is the IACS Vessels in Class dataset, refreshed weekly. It covers ships classed by the 12 IACS members and is not a substitute for class certificates or the society's own records. See <a href="/iacs-class-status-codes.html">what each status means</a>.</p>
 ${faqBlock(faq)}
-  <p class="note">Support: <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a> &middot; <a href="/terms.html#privacy">Privacy policy</a></p>`;
+  <p class="note" id="support">Support: <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a> &middot; <a href="/terms.html#privacy">Privacy policy</a></p>`;
     return page({
         urlPath: "/mcp.html",
         title: "Vessel Class Finder MCP Server for Claude and AI Assistants",

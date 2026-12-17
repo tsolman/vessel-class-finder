@@ -1351,7 +1351,13 @@ describe("GET /admin/usage-report", () => {
   it("returns grouped aggregates over the requested window", async () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ channel: "mcp", client_name: "claude", requests: 12, lookups: 9 }] });
     mockQuery.mockResolvedValueOnce({ rows: [{ rapidapi_user: "alice", plan: "PRO", requests: 4, lookups: 40 }] });
-    mockQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockResolvedValueOnce({ rows: [
+      { mcp_method: "tools/call", mcp_tool: "lookup_vessel", user_agent: "Claude-User", requests: 2 },
+      { mcp_method: "tools/call", mcp_tool: "lookup_vessel", user_agent: "Mozilla/5.0 (compatible; Claude-User/1.0)", requests: 3 },
+      { mcp_method: "initialize", mcp_tool: null, user_agent: "Claude-User", requests: 4 },
+      { mcp_method: "initialize", mcp_tool: null, user_agent: "openai-mcp/1.0.0", requests: 1 },
+    ] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ client_name: "claude-ai", client_version: "0.1.0", initializes: 4 }] });
     mockQuery.mockResolvedValueOnce({ rows: [{ day: "2026-12-16", channel: "rest", requests: 3, lookups: 5 }] });
 
     const res = await request(app).get("/admin/usage-report?days=7").set("x-admin-key", ADMIN_KEY);
@@ -1361,6 +1367,14 @@ describe("GET /admin/usage-report", () => {
     expect(res.body.by_channel_client[0].client_name).toBe("claude");
     expect(res.body.top_rapidapi_users[0]).toMatchObject({ rapidapi_user: "alice", lookups: 40 });
     expect(res.body.per_day).toHaveLength(1);
+    // The MCP funnel lines up by platform: user agents are mapped and merged.
+    expect(res.body.mcp_methods).toEqual([
+      { mcp_method: "tools/call", mcp_tool: "lookup_vessel", platform: "claude", requests: 5 },
+      { mcp_method: "initialize", mcp_tool: null, platform: "claude", requests: 4 },
+      { mcp_method: "initialize", mcp_tool: null, platform: "chatgpt", requests: 1 },
+    ]);
+    expect(res.body.mcp_declared_clients[0].client_name).toBe("claude-ai");
+    expect(JSON.stringify(res.body)).not.toMatch(/user_agent/);
     for (const [sql, params] of mockQuery.mock.calls) {
       expect(sql).toMatch(/FROM request_log/);
       // ip_hash only ever appears inside count(DISTINCT ...), never as a returned column.
@@ -1370,7 +1384,7 @@ describe("GET /admin/usage-report", () => {
   });
 
   it("clamps days to the 90-day retention window", async () => {
-    for (let i = 0; i < 4; i++) mockQuery.mockResolvedValueOnce({ rows: [] });
+    for (let i = 0; i < 5; i++) mockQuery.mockResolvedValueOnce({ rows: [] });
     const res = await request(app).get("/admin/usage-report?days=1000").set("x-admin-key", ADMIN_KEY);
     expect(res.body.days).toBe(90);
     expect(mockQuery.mock.calls[0][1]).toEqual([90]);

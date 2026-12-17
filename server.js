@@ -10,7 +10,7 @@ import { Resend } from "resend";
 import Stripe from "stripe";
 import { PostHog } from "posthog-node";
 import { mountMcp } from "./mcp-remote.js";
-import { createRequestLog, logOnFinish, rapidapiFromHeaders, REQUEST_LOG_RETENTION_DAYS } from "./attribution.js";
+import { clientFromUserAgent, createRequestLog, logOnFinish, rapidapiFromHeaders, REQUEST_LOG_RETENTION_DAYS } from "./attribution.js";
 
 const { Pool } = pkg;
 
@@ -1022,7 +1022,7 @@ app.get("/admin/usage-report", authenticateAdmin, async (req, res) => {
     const days = Math.min(Math.max(Number.isFinite(parsed) ? parsed : 30, 1), REQUEST_LOG_RETENTION_DAYS);
     const since = "created_at >= now() - make_interval(days => $1)";
     try {
-        const [byClient, rapidapiUsers, mcpMethods, perDay] = await Promise.all([
+        const [byClient, rapidapiUsers, mcpByAgent, mcpDeclared, perDay] = await Promise.all([
             pool.query(
                 `SELECT channel, COALESCE(client_name, '(none)') AS client_name,
                         count(*)::int AS requests,
@@ -1044,10 +1044,18 @@ app.get("/admin/usage-report", authenticateAdmin, async (req, res) => {
                  GROUP BY 1 ORDER BY lookups DESC, requests DESC LIMIT 50`,
                 [days]
             ),
+            // The MCP funnel is grouped by user-agent platform, not client_name: client_name
+            // holds clientInfo.name on initialize but the user-agent label on later calls.
             pool.query(
-                `SELECT mcp_method, mcp_tool, COALESCE(client_name, '(none)') AS client_name, count(*)::int AS requests
+                `SELECT mcp_method, mcp_tool, user_agent, count(*)::int AS requests
                  FROM request_log WHERE ${since} AND channel = 'mcp'
-                 GROUP BY 1, 2, 3 ORDER BY requests DESC LIMIT 100`,
+                 GROUP BY 1, 2, 3`,
+                [days]
+            ),
+            pool.query(
+                `SELECT client_name, client_version, count(*)::int AS initializes, max(created_at) AS last_seen
+                 FROM request_log WHERE ${since} AND channel = 'mcp' AND mcp_method = 'initialize'
+                 GROUP BY 1, 2 ORDER BY initializes DESC LIMIT 50`,
                 [days]
             ),
             pool.query(
@@ -1058,11 +1066,21 @@ app.get("/admin/usage-report", authenticateAdmin, async (req, res) => {
                 [days]
             ),
         ]);
+        const funnel = new Map();
+        for (const row of mcpByAgent.rows) {
+            const platform = clientFromUserAgent(row.user_agent);
+            const key = `${row.mcp_method}\u0000${row.mcp_tool}\u0000${platform}`;
+            const entry = funnel.get(key) || { mcp_method: row.mcp_method, mcp_tool: row.mcp_tool, platform, requests: 0 };
+            entry.requests += row.requests;
+            funnel.set(key, entry);
+        }
+        const mcpMethods = [...funnel.values()].sort((a, b) => b.requests - a.requests).slice(0, 100);
         res.json({
             days,
             by_channel_client: byClient.rows,
             top_rapidapi_users: rapidapiUsers.rows,
-            mcp_methods: mcpMethods.rows,
+            mcp_methods: mcpMethods,
+            mcp_declared_clients: mcpDeclared.rows,
             per_day: perDay.rows,
         });
     } catch (error) {

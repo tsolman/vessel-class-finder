@@ -45,7 +45,7 @@
       "name": "Can Claude check a ship's class status?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Yes. Add Vessel Class Finder as a connector (URL https://vessel-class-finder-production.up.railway.app/mcp) and ask Claude, for example, \"Is IMO 9321483 in class?\". Claude calls the lookup_vessel tool and answers from the IACS Vessels in Class data."
+        "text": "Yes. Add Vessel Class Finder as a connector (URL https://api.vesselclassfinder.com/mcp) and ask Claude, for example, \"Is IMO 9321483 in class?\". Claude calls the lookup_vessel tool and answers from the IACS Vessels in Class data."
       }
     },
     {
@@ -86,7 +86,7 @@
       <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
       <li class="nav-secondary"><a href="/blog/">Guides</a></li>
       <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
-      <li class="nav-optional"><a href="/#api">API</a></li>
+      <li class="nav-optional"><a href="/api/">API</a></li>
       <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
       <li><a href="/#signup" class="nav-account">Get API key</a></li>
     </ul>
@@ -101,7 +101,7 @@
   <h1>Use Vessel Class Finder in Claude and other AI assistants</h1>
   <div class="meta">Data from the IACS Vessels in Class dataset, as of 30 September 2026. Refreshed weekly.</div>
 
-  <div class="answer"><p>Vessel Class Finder has a remote MCP server at <code>https://vessel-class-finder-production.up.railway.app/mcp</code>, so Claude and other AI assistants can look up any IACS-classed ship's class society, class status and survey dates by IMO number. Single-ship lookups work without an account; connect with an API key for batch lookups of up to 100 ships.</p></div>
+  <div class="answer"><p>Vessel Class Finder has a remote MCP server at <code>https://api.vesselclassfinder.com/mcp</code>, so Claude and other AI assistants can look up any IACS-classed ship's class society, class status and survey dates by IMO number. Single-ship lookups work without an account; connect with an API key for batch lookups of up to 100 ships.</p></div>
 
   <h2>Tools</h2>
   <div class="table-wrap"><table>
@@ -117,23 +117,23 @@
   <h2>Add it to Claude</h2>
   <ol>
     <li>In Claude, open <strong>Settings → Connectors</strong> and choose <strong>Add custom connector</strong> (or find Vessel Class Finder in the connector directory once it's listed).</li>
-    <li>Enter the URL <code>https://vessel-class-finder-production.up.railway.app/mcp</code>.</li>
+    <li>Enter the URL <code>https://api.vesselclassfinder.com/mcp</code>.</li>
     <li>Ask, for example: <em>"Is IMO 9321483 in class, and when is its next survey?"</em></li>
   </ol>
 
   <h2>Claude Code</h2>
 <pre><code># Single-ship lookups, no key
-claude mcp add --transport http vessel-class-finder https://vessel-class-finder-production.up.railway.app/mcp
+claude mcp add --transport http vessel-class-finder https://api.vesselclassfinder.com/mcp
 
 # With your API key for batch lookups
-claude mcp add --transport http vessel-class-finder https://vessel-class-finder-production.up.railway.app/mcp \
+claude mcp add --transport http vessel-class-finder https://api.vesselclassfinder.com/mcp \
   --header "Authorization: Bearer YOUR_API_KEY"</code></pre>
 
   <h2>Cursor and other MCP clients</h2>
 <pre><code>{
   "mcpServers": {
     "vessel-class-finder": {
-      "url": "https://vessel-class-finder-production.up.railway.app/mcp",
+      "url": "https://api.vesselclassfinder.com/mcp",
       "headers": { "Authorization": "Bearer YOUR_API_KEY" }
     }
   }
@@ -155,7 +155,7 @@ claude mcp add --transport http vessel-class-finder https://vessel-class-finder-
   <div class="faq">
     <details>
       <summary>Can Claude check a ship's class status?</summary>
-      <p>Yes. Add Vessel Class Finder as a connector (URL https://vessel-class-finder-production.up.railway.app/mcp) and ask Claude, for example, &quot;Is IMO 9321483 in class?&quot;. Claude calls the lookup_vessel tool and answers from the IACS Vessels in Class data.</p>
+      <p>Yes. Add Vessel Class Finder as a connector (URL https://api.vesselclassfinder.com/mcp) and ask Claude, for example, &quot;Is IMO 9321483 in class?&quot;. Claude calls the lookup_vessel tool and answers from the IACS Vessels in Class data.</p>
     </details>
     <details>
       <summary>Do I need an API key?</summary>

@@ -10,14 +10,14 @@ IACS publishes its *Vessels in Class* dataset only as a ZIP/CSV download. This p
 - **Built by** [WeAreFabbrik](https://wearefabbrik.com)
 
 ```bash
-curl -X POST https://vessel-class-finder-production.up.railway.app/vessels \
+curl -X POST https://api.vesselclassfinder.com/vessels \
   -H "x-api-key: YOUR_API_KEY" -H "Content-Type: application/json" \
   -d '{"imos": [9811000]}'
 ```
 
 ## MCP server
 
-**Remote (no install):** `https://vessel-class-finder-production.up.railway.app/mcp` (Streamable HTTP, stateless). `lookup_vessel` works without a key against a shared daily allowance (`MCP_PUBLIC_DAILY_LIMIT`, default 500); `lookup_vessels` and `check_usage` need an API key sent as `Authorization: Bearer <key>` or `x-api-key`, and charge the key's plan like `POST /vessels`. Setup guide: https://vesselclassfinder.com/mcp.html
+**Remote (no install):** `https://api.vesselclassfinder.com/mcp` (Streamable HTTP, stateless). `lookup_vessel` works without a key against a shared daily allowance (`MCP_PUBLIC_DAILY_LIMIT`, default 500); `lookup_vessels` and `check_usage` need an API key sent as `Authorization: Bearer <key>` or `x-api-key`, and charge the key's plan like `POST /vessels`. Setup guide: https://vesselclassfinder.com/mcp.html
 
 **Local (stdio):**
 
@@ -196,7 +196,7 @@ Response:
 ```json
 [
   {
-    "imo": 9811000,
+    "imo": "9811000",
     "vessel_name": "EVER GIVEN",
     "update_date": "01/03/26",
     "class": "ABS",
@@ -368,4 +368,11 @@ The classification-society pages (`docs/class-societies/`), the status-code glos
 
 ```bash
 npm run seo   # snapshots stats from the database, regenerates the pages and sitemap.xml
+```
+
+The homepage, the API guide, `llms.txt` and `seo-demo.js` are hand-written but live in `scripts/seo/static/`: the build copies them into `docs/`, so edit them there, not in `docs/`. The public API URL shown on the site (and used by the site's own lookups and signup) comes from one place, `scripts/seo/config.mjs`, and can be overridden per build:
+
+```bash
+node scripts/seo/build.mjs                                     # rebuild pages only, no database needed
+API_BASE_URL=https://staging.example.com node scripts/seo/build.mjs
 ```

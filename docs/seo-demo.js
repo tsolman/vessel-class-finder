@@ -1,6 +1,7 @@
+// Built from scripts/seo/static/seo-demo.js by scripts/seo/build.mjs. Edit that file, not this copy.
 // Free single-IMO lookup box on the SEO pages; same /demo endpoint as the homepage.
 (function () {
-  const API = "https://vessel-class-finder-production.up.railway.app";
+  const API = "https://api.vesselclassfinder.com";
 
   function escapeHtml(str) {
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");

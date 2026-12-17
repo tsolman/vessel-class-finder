@@ -36,7 +36,7 @@ General maritime knowledge (what IACS is, survey cycles, TOCA, P&I, IMO numbers)
 Example IMOs you may cite (verified real records):
 - 9811000 EVER GIVEN: ABS, Delivered, last survey 12/07/2023, next survey 24/09/2028.
 - 9321483 EMMA MAERSK, 9703291 MSC OSCAR (check fields before quoting them).
-To quote any other ship's data, verify first: `curl -s https://vessel-class-finder-production.up.railway.app/demo/<IMO>`. A 404 means not in the data; do not use it.
+To quote any other ship's data, verify first: `curl -s https://api.vesselclassfinder.com/demo/<IMO>`. A 404 means not in the data; do not use it.
 
 Shareable lookup link: `https://vesselclassfinder.com/?imo=9811000` opens the free lookup with that ship's result. Use it once per article where it fits naturally.
 

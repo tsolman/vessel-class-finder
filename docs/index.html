@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Built from scripts/seo/static/index.html by scripts/seo/build.mjs. Edit that file, not this copy. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -32,7 +33,7 @@
         "alternateName": ["VesselClassFinder", "IACS vessel classification API"],
         "description": "REST API that returns IACS vessel-in-class data (classification society, class status, last and next survey dates, status reason) for ships by IMO number. Data is scraped from the IACS 'Vessels in Class' dataset and refreshed weekly.",
         "url": "https://vesselclassfinder.com/",
-        "documentation": "https://github.com/tsolman/vessel-class-finder#api-endpoints",
+        "documentation": "https://vesselclassfinder.com/api/",
         "termsOfService": "https://vesselclassfinder.com/terms.html",
         "provider": { "@id": "https://wearefabbrik.com/#org" },
         "keywords": "IACS, vessel classification, class status, IMO number, classification society, ship survey dates, maritime API",
@@ -74,7 +75,7 @@
           {
             "@type": "Question",
             "name": "Can I check class status from Claude or other AI assistants?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Vessel Class Finder is also a remote MCP server. Add https://vessel-class-finder-production.up.railway.app/mcp as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, \"Is IMO 9321483 in class?\". Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. Setup steps: https://vesselclassfinder.com/mcp.html" }
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Vessel Class Finder is also a remote MCP server. Add https://api.vesselclassfinder.com/mcp as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, \"Is IMO 9321483 in class?\". Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. Setup steps: https://vesselclassfinder.com/mcp.html" }
           }
         ]
       }
@@ -103,7 +104,7 @@
       --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
     }
 
-    html { scroll-padding-top: 72px; }
+    html { scroll-padding-top: 72px; scroll-behavior: smooth; }
     body {
       font-family: var(--sans);
       background: var(--paper);
@@ -120,7 +121,6 @@
     p code, td code, li code { background: #ebe9e2; padding: 1px 5px; border-radius: 3px; }
 
     .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-    .narrow { max-width: 720px; }
 
     /* Nav */
     nav {
@@ -225,7 +225,6 @@
     td.mono { font-family: var(--mono); font-size: 14px; white-space: nowrap; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     tbody tr:last-child td { border-bottom: 0; }
-    .method { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--ink-3); }
 
     /* Code */
     .code-block { background: var(--code-bg); border-radius: 4px; overflow: hidden; }
@@ -251,11 +250,42 @@
     }
     .copy-btn:hover { color: #fff; border-color: #8b919a; }
     .code-header .copy-btn { margin-left: auto; }
-    .snippets { margin-top: 32px; }
+    .snippets + .code-block { margin-top: 12px; }
+    #account .snippets { margin-top: 32px; }
     .snippet-note { font-size: 14px; color: var(--ink-2); margin-top: 10px; }
     .facts { list-style: none; margin-top: 20px; }
     .facts li { padding: 8px 0; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink-2); }
     .facts li strong { color: var(--ink); font-weight: 600; }
+
+    .api-more { margin-top: 18px; font-weight: 600; }
+
+    /* Who uses this */
+    .uses h2 { margin-bottom: 36px; }
+    .uses-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+    .uses-grid article { border-top: 2px solid var(--ink); padding-top: 18px; }
+    .uses-grid h3 { font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.2px; margin-bottom: 10px; }
+    .uses-grid h3 a { color: var(--ink); text-decoration: none; }
+    .uses-grid h3 a:hover { color: var(--link); text-decoration: underline; }
+    .uses-grid p { color: var(--ink-2); }
+    .uses-grid .more { display: inline-block; margin-top: 12px; font-size: 15px; }
+
+    /* Dark band (MCP) */
+    .band-dark { background: var(--code-bg); color: var(--code-text); border-bottom: 0; }
+    .band-dark h2 { color: #fff; }
+    .band-dark a { color: #9fcbea; }
+    .band-dark a:hover { color: #fff; }
+    .band-dark :focus-visible { outline-color: #fff; }
+    .band-lede { font-size: 19px; max-width: 36em; color: var(--code-text); }
+    .connector { margin: 32px 0 24px; max-width: 640px; }
+    .connector-label { display: block; font-size: 13px; font-weight: 600; color: #b4b9c0; margin-bottom: 8px; }
+    .connector-row { display: flex; align-items: stretch; border: 1px solid #3a404a; border-radius: 4px; }
+    .connector-row code {
+      flex: 1; min-width: 0; padding: 12px 14px; font-size: 15px; color: #fff; background: #0c0f13;
+      border-radius: 4px 0 0 4px; overflow-wrap: anywhere;
+    }
+    .connector-row .copy-btn { border: 0; border-left: 1px solid #3a404a; border-radius: 0 4px 4px 0; padding: 0 18px; font-size: 14px; color: #fff; }
+    .connector-row .copy-btn:hover { background: #2b3039; }
+    .band-fine { color: #b4b9c0; max-width: 40em; }
 
     /* Pricing */
     .pricing td { padding-top: 16px; padding-bottom: 16px; vertical-align: middle; }
@@ -323,6 +353,7 @@
     }
     @media (max-width: 900px) {
       .hero-grid, .split { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+      .uses-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
       .foot-grid { grid-template-columns: 1fr 1fr; }
       nav .nav-secondary { display: none; }
     }
@@ -338,7 +369,6 @@
       .keys-note { display: none; }
       .record dl > :nth-last-child(-n+3) { border-bottom: 1px solid #ecEAe3; }
       .record dl > :nth-last-child(-n+2) { border-bottom: 0; }
-      .endpoints td:last-child, .endpoints th:last-child { display: none; }
       .pricing td:last-child { text-align: left; }
       .pricing tr { display: grid; grid-template-columns: 1fr auto; }
       .pricing td { border-bottom: 0; padding: 4px 0; }
@@ -358,7 +388,7 @@
   <div class="container">
     <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
-      <li class="nav-optional"><a href="#api">API</a></li>
+      <li class="nav-optional"><a href="/api/">API</a></li>
       <li class="nav-optional"><a href="#pricing">Pricing</a></li>
       <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
@@ -404,6 +434,29 @@
     </figure>
   </div>
 </header>
+
+<section id="uses" class="uses">
+  <div class="container">
+    <h2>Who uses this</h2>
+    <div class="uses-grid">
+      <article>
+        <h3><a href="/use-cases/sanctions-kyc-screening.html">Sanctions and KYC screening</a></h3>
+        <p>Flag ships whose class was suspended or withdrawn, that moved to a non-IACS society, or that have no IACS record at all, alongside your sanctions screening.</p>
+        <a class="more" href="/use-cases/sanctions-kyc-screening.html">Class checks in screening</a>
+      </article>
+      <article>
+        <h3><a href="/use-cases/charter-vetting.html">Charter vetting</a></h3>
+        <p>Before fixture, confirm a nominated ship is in class, its next survey isn&rsquo;t overdue and its status hasn&rsquo;t changed recently.</p>
+        <a class="more" href="/use-cases/charter-vetting.html">Vetting a nominated ship</a>
+      </article>
+      <article>
+        <h3><a href="/use-cases/marine-insurance.html">Marine insurance underwriting</a></h3>
+        <p>Keeping class is typically a condition of hull and machinery and P&amp;I cover. Check one ship at submission, or re-check a whole book by API.</p>
+        <a class="more" href="/use-cases/marine-insurance.html">Class checks for underwriters</a>
+      </article>
+    </div>
+  </div>
+</section>
 
 <section id="data">
   <div class="container split">
@@ -451,31 +504,33 @@
 </section>
 
 <section id="api">
-  <div class="container">
-    <div class="split">
-      <div>
-        <h2>The API</h2>
-        <p class="section-desc">Send IMO numbers, get one record per ship back as JSON.</p>
-        <ul class="facts">
-          <li><strong>Auth:</strong> an <code>x-api-key</code> header</li>
-          <li><strong>Batch:</strong> up to 100 IMO numbers per request</li>
-          <li><strong>Billing:</strong> each IMO counts as one lookup</li>
-          <li><strong>Unknown IMOs</strong> are left out of the response</li>
-        </ul>
-      </div>
-      <div>
-        <div class="code-block">
-          <div class="code-header"><span class="code-title">Request</span></div>
-<pre><span class="kw">curl</span> -X POST \
-  https://vessel-class-finder-production.up.railway.app/vessels \
-  -H <span class="str">"x-api-key: YOUR_API_KEY"</span> \
-  -H <span class="str">"Content-Type: application/json"</span> \
-  -d <span class="str">'{"imos": [9811000]}'</span></pre>
+  <div class="container split">
+    <div>
+      <h2>The API</h2>
+      <p class="section-desc">Send IMO numbers, get one record per ship back as JSON.</p>
+      <ul class="facts">
+        <li><strong>Auth:</strong> an <code>x-api-key</code> header</li>
+        <li><strong>Batch:</strong> up to 100 IMO numbers per request</li>
+        <li><strong>Billing:</strong> each IMO counts as one lookup</li>
+        <li><strong>Unknown IMOs</strong> are left out of the response</li>
+      </ul>
+    </div>
+    <div>
+      <div class="code-block snippets" data-snippets>
+        <div class="code-header">
+          <div class="tabs" role="tablist"></div>
+          <button class="copy-btn" type="button">Copy</button>
         </div>
-        <div class="code-block">
-          <div class="code-header"><span class="code-title">Response</span></div>
+        <pre>curl -X POST \
+  https://api.vesselclassfinder.com/vessels \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"imos": [9811000]}'</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-header"><span class="code-title">Response</span></div>
 <pre>[{
-  <span class="key">"imo"</span>: <span class="num">9811000</span>,
+  <span class="key">"imo"</span>: <span class="str">"9811000"</span>,
   <span class="key">"vessel_name"</span>: <span class="str">"EVER GIVEN"</span>,
   <span class="key">"class"</span>: <span class="str">"ABS"</span>,
   <span class="key">"status"</span>: <span class="str">"Delivered"</span>,
@@ -484,49 +539,25 @@
   <span class="key">"date_of_latest_status"</span>: <span class="str">"25/10/2018"</span>,
   <span class="key">"reason_for_status"</span>: <span class="str">""</span>
 }]</pre>
-        </div>
       </div>
+      <p class="snippet-note">Log in and these examples fill in your own API key.</p>
+      <p class="api-more"><a href="/api/">Full API reference</a></p>
     </div>
-
-    <h3 style="margin:56px 0 12px;">Endpoints</h3>
-    <div class="table-wrap">
-      <table class="endpoints">
-        <thead><tr><th>Method</th><th>Path</th><th>Does</th></tr></thead>
-        <tbody>
-          <tr><td class="method">POST</td><td class="mono">/vessels</td><td>Look up ships by IMO number</td></tr>
-          <tr><td class="method">GET</td><td class="mono">/usage</td><td>This month&rsquo;s lookups and your plan limit</td></tr>
-          <tr><td class="method">POST</td><td class="mono">/register</td><td>Create an account</td></tr>
-          <tr><td class="method">POST</td><td class="mono">/login</td><td>Get a session token and your API key</td></tr>
-          <tr><td class="method">GET</td><td class="mono">/subscription</td><td>Your current plan</td></tr>
-          <tr><td class="method">GET</td><td class="mono">/api-keys</td><td>List your API keys</td></tr>
-          <tr><td class="method">DELETE</td><td class="mono">/api-keys/:key</td><td>Revoke an API key</td></tr>
-          <tr><td class="method">POST</td><td class="mono">/billing/checkout</td><td>Start a Stripe checkout for a paid plan</td></tr>
-          <tr><td class="method">POST</td><td class="mono">/billing/portal</td><td>Open the Stripe billing portal</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="code-block snippets" data-snippets>
-      <div class="code-header">
-        <div class="tabs" role="tablist"></div>
-        <button class="copy-btn" type="button">Copy</button>
-      </div>
-      <pre></pre>
-    </div>
-    <p class="snippet-note">Log in and these examples fill in your own API key.</p>
   </div>
 </section>
 
-<section id="mcp">
-  <div class="container split">
-    <div>
-      <h2>Ask from Claude</h2>
+<section id="mcp" class="band-dark">
+  <div class="container">
+    <h2>Look it up in Claude</h2>
+    <p class="band-lede">The same data is a remote MCP server. Add it as a connector in Claude, Claude Code, Cursor or another MCP client, then ask in plain words: &ldquo;Is IMO 9321483 in class?&rdquo;</p>
+    <div class="connector">
+      <span class="connector-label" id="mcp-url-label">Connector URL</span>
+      <div class="connector-row">
+        <code id="mcp-url" aria-labelledby="mcp-url-label">https://api.vesselclassfinder.com/mcp</code>
+        <button class="copy-btn" type="button" aria-label="Copy connector URL" onclick="copyText(document.getElementById('mcp-url').textContent, this)">Copy</button>
+      </div>
     </div>
-    <div>
-      <p>The same data is a remote MCP server. Add it as a connector in Claude, Claude Code, Cursor or another MCP client, then ask in plain words: &ldquo;Is IMO 9321483 in class?&rdquo; Single-ship lookups need no key. Batch lookups of up to 100 ships use your API key and count against your plan.</p>
-      <p style="margin-top:12px;">Connector URL: <code>https://vessel-class-finder-production.up.railway.app/mcp</code></p>
-      <p style="margin-top:12px;"><a href="/mcp.html">Setup steps for each client</a></p>
-    </div>
+    <p class="band-fine">Single-ship lookups need no key. Batch lookups of up to 100 ships use your API key and count against your plan. <a href="/mcp.html">Setup steps for each client</a></p>
   </div>
 </section>
 
@@ -570,8 +601,10 @@
 </section>
 
 <section id="faq">
-  <div class="container narrow">
-    <h2>Questions</h2>
+  <div class="container split">
+    <div>
+      <h2>Questions</h2>
+    </div>
     <div class="faq">
       <details open>
         <summary>Is there an API for IACS vessel classification data?</summary>
@@ -595,7 +628,7 @@
       </details>
       <details>
         <summary>Can I check class status from Claude or other AI assistants?</summary>
-        <p>Yes. Vessel Class Finder is also a remote MCP server. Add <code>https://vessel-class-finder-production.up.railway.app/mcp</code> as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, &ldquo;Is IMO 9321483 in class?&rdquo;. Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. See the <a href="/mcp.html">MCP setup guide</a>.</p>
+        <p>Yes. Vessel Class Finder is also a remote MCP server. Add <code>https://api.vesselclassfinder.com/mcp</code> as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, &ldquo;Is IMO 9321483 in class?&rdquo;. Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. See the <a href="/mcp.html">MCP setup guide</a>.</p>
       </details>
     </div>
   </div>
@@ -655,7 +688,7 @@
   </div>
 </section>
 <script>
-const API = "https://vessel-class-finder-production.up.railway.app";
+const API = "https://api.vesselclassfinder.com";
 
 // Browser storage can be unavailable (private mode, blocked cookies); never let that break the page.
 const store = {
@@ -669,16 +702,17 @@ if (apiKey) window.vcfIdentify(store.get("sessionStorage", "vcf_user_id"));
 
 // ---------- Quick-start snippets ----------
 const SNIPPETS = {
-  "curl": (key) => `curl -X POST ${API}/vessels \\
+  "curl": (key) => `curl -X POST \\
+  ${API}/vessels \\
   -H "x-api-key: ${key}" \\
   -H "Content-Type: application/json" \\
-  -d '{"imos": [9811000, 9321483]}'`,
+  -d '{"imos": [9811000]}'`,
   "Python": (key) => `import requests
 
 resp = requests.post(
     "${API}/vessels",
     headers={"x-api-key": "${key}"},
-    json={"imos": [9811000, 9321483]},
+    json={"imos": [9811000]},
 )
 resp.raise_for_status()
 for vessel in resp.json():
@@ -686,7 +720,7 @@ for vessel in resp.json():
   "JavaScript": (key) => `const res = await fetch("${API}/vessels", {
   method: "POST",
   headers: { "x-api-key": "${key}", "Content-Type": "application/json" },
-  body: JSON.stringify({ imos: [9811000, 9321483] }),
+  body: JSON.stringify({ imos: [9811000] }),
 });
 const vessels = await res.json();
 console.table(vessels);`,
@@ -1102,7 +1136,7 @@ demoFromLink();
     <div>
       <h3>Product</h3>
       <ul>
-        <li><a href="#api">API</a></li>
+        <li><a href="/api/">API reference</a></li>
         <li><a href="#pricing">Pricing</a></li>
         <li><a href="/mcp.html">MCP server for Claude</a></li>
         <li><a href="https://github.com/tsolman/vessel-class-finder" target="_blank" rel="noopener">GitHub</a></li>
@@ -1114,6 +1148,7 @@ demoFromLink();
         <li><a href="/class-societies/">Classification societies</a></li>
         <li><a href="/iacs-class-status-codes.html">IACS status codes</a></li>
         <li><a href="/blog/">Guides</a></li>
+        <li><a href="/terms.html">Terms &amp; Privacy</a></li>
       </ul>
     </div>
     <div>
@@ -1122,12 +1157,6 @@ demoFromLink();
         <li><a href="/use-cases/sanctions-kyc-screening.html">Sanctions &amp; KYC</a></li>
         <li><a href="/use-cases/charter-vetting.html">Charter vetting</a></li>
         <li><a href="/use-cases/marine-insurance.html">Marine insurance</a></li>
-      </ul>
-      <h3 style="margin-top:18px;">Elsewhere</h3>
-      <ul>
-        <li><a href="https://www.producthunt.com/products/vessel-class-finder?utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-vessel-class-finder" target="_blank" rel="noopener" onclick="window.vcfTrack('producthunt_badge_clicked', { where: 'footer' })">Product Hunt</a></li>
-        <li><a href="https://peerpush.com/p/vessel-class-finder" target="_blank" rel="noopener" onclick="window.vcfTrack('peerpush_link_clicked', { where: 'footer' })">PeerPush</a></li>
-        <li><a href="/terms.html">Terms &amp; Privacy</a></li>
       </ul>
     </div>
   </div>

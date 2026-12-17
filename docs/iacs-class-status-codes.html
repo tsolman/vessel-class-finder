@@ -133,7 +133,7 @@
       <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
       <li class="nav-secondary"><a href="/blog/">Guides</a></li>
       <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
-      <li class="nav-optional"><a href="/#api">API</a></li>
+      <li class="nav-optional"><a href="/api/">API</a></li>
       <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
       <li><a href="/#signup" class="nav-account">Get API key</a></li>
     </ul>
@@ -202,7 +202,7 @@
   <h2>Status in the API</h2>
   <p>Every record from <code>/vessels</code> includes <code>status</code>, <code>reason_for_status</code> and <code>date_of_latest_status</code>, so you can filter a fleet for suspended or withdrawn ships in one request:</p>
 <pre><code>{
-  "imo": 1000617,
+  "imo": "1000617",
   "class": "LRS",
   "status": "Withdrawn",
   "reason_for_status": "Survey overdue",

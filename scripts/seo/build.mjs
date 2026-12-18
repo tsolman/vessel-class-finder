@@ -12,17 +12,20 @@ const ROOT = new URL("../../", import.meta.url).pathname;
 const DOCS = path.join(ROOT, "docs");
 const STATIC = new URL("./static/", import.meta.url).pathname;
 // The site header, the same on every page. Hand-written pages include it as "{{NAV}}".
-const NAV = `<nav>
+const NAV = `<nav class="site-nav" aria-label="Main">
   <div class="nav-inner">
     <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
       <li class="nav-optional"><a href="/api/">API</a></li>
       <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
-      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
+      <li class="nav-secondary"><a href="/#mcp">Use in Claude</a></li>
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
       <li class="nav-secondary"><a href="/blog/">Guides</a></li>
-      <li><a href="/#login" id="nav-account" class="nav-account">Log in</a></li>
     </ul>
+    <div class="nav-actions">
+      <a href="/#login" id="nav-account" class="nav-login">Log in</a>
+      <a href="/#signup" class="btn btn-primary btn-sm nav-cta">Get a free key <span class="chev" aria-hidden="true">&rsaquo;</span></a>
+    </div>
   </div>
 </nav>`;
 const withApi = (s) => s.replaceAll("{{API_BASE}}", API).replaceAll("{{NAV}}", NAV);
@@ -89,8 +92,11 @@ function page({ urlPath, title, description, h1, breadcrumb, body, jsonld = [], 
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${url}">
   <meta name="twitter:card" content="summary">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/seo.css">
   <script src="/analytics.js"></script>
+  <script src="/motion.js" defer></script>
 ${ld}
 </head>
 <body>
@@ -126,7 +132,7 @@ function demoBox(label) {
     <label for="demo-imo">${esc(label)}</label>
     <div class="demo-row">
       <input id="demo-imo" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" placeholder="7-digit IMO, e.g. 9321483" aria-label="IMO number" required>
-      <button class="btn" type="submit">Look up</button>
+      <button class="btn btn-primary" type="submit">Look up</button>
     </div>
     <div class="demo-result" hidden aria-live="polite"></div>
   </form>`;
@@ -149,7 +155,7 @@ const cta = `
   <div class="cta-box">
     <h3>Check a whole fleet at once</h3>
     <p>Free API key: 100 lookups a month, up to 100 IMO numbers per request. Paid plans from €49/month.</p>
-    <a href="/#signup" class="btn">Get a free API key</a>
+    <a href="/#signup" class="btn btn-primary">Get a free API key</a>
   </div>`;
 
 function statusTable(s) {
@@ -674,16 +680,20 @@ function write(urlPath, html) {
 
 // Hand-written pages: copy scripts/seo/static/** to the same path under docs/, filling in the API base.
 const GENERATED_NOTE = { ".html": (src) => `<!-- Built from scripts/seo/static/${src} by scripts/seo/build.mjs. Edit that file, not this copy. -->\n`,
-                         ".js": (src) => `// Built from scripts/seo/static/${src} by scripts/seo/build.mjs. Edit that file, not this copy.\n` };
+                         ".js": (src) => `// Built from scripts/seo/static/${src} by scripts/seo/build.mjs. Edit that file, not this copy.\n`,
+                         ".css": (src) => `/* Built from scripts/seo/static/${src} by scripts/seo/build.mjs. Edit that file, not this copy. */\n` };
+// Text files get the API base and header filled in; anything else (fonts) is copied as is.
+const TEXT_EXT = new Set([".html", ".js", ".css", ".txt", ".json", ".xml", ".md"]);
 function copyStatic(dir = "") {
     for (const entry of fs.readdirSync(path.join(STATIC, dir), { withFileTypes: true })) {
         const rel = path.join(dir, entry.name);
         if (entry.isDirectory()) { copyStatic(rel); continue; }
+        const file = path.join(DOCS, rel);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        if (!TEXT_EXT.has(path.extname(rel))) { fs.copyFileSync(path.join(STATIC, rel), file); continue; }
         let out = withApi(fs.readFileSync(path.join(STATIC, rel), "utf8"));
         const note = GENERATED_NOTE[path.extname(rel)];
         if (note) out = out.startsWith("<!DOCTYPE html>") ? out.replace("<!DOCTYPE html>\n", `<!DOCTYPE html>\n${note(rel)}`) : note(rel) + out;
-        const file = path.join(DOCS, rel);
-        fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, out);
     }
 }

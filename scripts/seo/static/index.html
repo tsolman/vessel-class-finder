@@ -161,9 +161,9 @@
     .record-head .name { font-size: 22px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.25; }
     .record-head .imo { font-family: var(--mono); font-size: 13px; color: var(--ink-4); margin-top: 4px; }
     .rec-rows { margin: 0; }
-    .rec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+    .rec-row { display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 15px; }
     .rec-row dt { color: var(--ink-3); }
-    .rec-row dd { font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+    .rec-row dd { font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
     .rec-row dd.key { font-family: var(--mono); font-size: 12px; color: var(--ink-4); min-width: 150px; }
     .record-foot { margin-top: auto; padding-top: 12px; font-size: 13px; line-height: 1.45; color: var(--ink-4); }
     .record-empty { padding: 8px 0 4px; animation: vcf-rise-8 var(--dur-base) var(--ease-out); }
@@ -409,7 +409,7 @@
       .demo-msg { min-height: 40px; }
       .record { padding: 20px; }
       .record-body { min-height: 424px; }
-      .rec-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .rec-row { grid-template-columns: max-content minmax(0, 1fr); }
       .rec-row dd.key, .keys-note { display: none; }
       .rows li { flex-direction: column; gap: 4px; }
       .rows code, .st-name { flex: none; }

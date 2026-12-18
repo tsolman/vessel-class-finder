@@ -11,7 +11,21 @@ import { SITE, API_BASE as API, MCP_URL } from "./config.mjs";
 const ROOT = new URL("../../", import.meta.url).pathname;
 const DOCS = path.join(ROOT, "docs");
 const STATIC = new URL("./static/", import.meta.url).pathname;
-const withApi = (s) => s.replaceAll("{{API_BASE}}", API);
+// The site header, the same on every page. Hand-written pages include it as "{{NAV}}".
+const NAV = `<nav>
+  <div class="nav-inner">
+    <a href="/" class="logo">vessel<span>class</span>finder</a>
+    <ul>
+      <li class="nav-optional"><a href="/api/">API</a></li>
+      <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
+      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
+      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
+      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
+      <li><a href="/#login" id="nav-account" class="nav-account">Log in</a></li>
+    </ul>
+  </div>
+</nav>`;
+const withApi = (s) => s.replaceAll("{{API_BASE}}", API).replaceAll("{{NAV}}", NAV);
 
 const read = (f) => JSON.parse(fs.readFileSync(new URL(f, import.meta.url), "utf8"));
 const stats = read("./stats.json");
@@ -81,20 +95,7 @@ ${ld}
 </head>
 <body>
 
-<nav>
-  <div class="nav-inner">
-    <a href="/" class="logo">vessel<span>class</span>finder</a>
-    <ul>
-      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
-      <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
-      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
-      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
-      <li class="nav-optional"><a href="/api/">API</a></li>
-      <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
-      <li><a href="/#signup" class="nav-account">Get API key</a></li>
-    </ul>
-  </div>
-</nav>
+${NAV}
 
 <article${wide ? ' class="wide"' : ""}>
   <div class="breadcrumb">

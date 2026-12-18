@@ -128,7 +128,7 @@
       background: var(--paper);
       border-bottom: 1px solid var(--rule);
     }
-    nav .container { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 24px; }
+    nav .nav-inner { max-width: 1080px; margin: 0 auto; padding: 0 24px; display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 24px; }
     .logo { font-family: var(--sans); font-size: 17px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.3px; white-space: nowrap; }
     .logo span { color: var(--link); }
     .logo:hover { color: var(--ink); }
@@ -385,15 +385,15 @@
 <body>
 
 <nav>
-  <div class="container">
+  <div class="nav-inner">
     <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
       <li class="nav-optional"><a href="/api/">API</a></li>
-      <li class="nav-optional"><a href="#pricing">Pricing</a></li>
+      <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
       <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
       <li class="nav-secondary"><a href="/blog/">Guides</a></li>
-      <li><a href="#signup" id="nav-account" class="nav-account" onclick="navAccount(event)">Log in</a></li>
+      <li><a href="/#login" id="nav-account" class="nav-account">Log in</a></li>
     </ul>
   </div>
 </nav>
@@ -1125,6 +1125,8 @@ renderSnippets();
 if (apiKey) showAccount();
 handleCheckoutReturn();
 demoFromLink();
+document.getElementById("nav-account").addEventListener("click", navAccount);
+if (location.hash === "#login" && !apiKey) { showLogin(); document.getElementById("signup").scrollIntoView(); }
 </script>
 
 <footer>

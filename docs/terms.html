@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Built from scripts/seo/static/terms.html by scripts/seo/build.mjs. Edit that file, not this copy. -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -7,24 +8,31 @@
   <meta name="description" content="Terms of Service and Privacy Policy for the Vessel Class Finder API.">
   <link rel="canonical" href="https://vesselclassfinder.com/terms.html">
   <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/seo.css">
   <style>
     .divider { border: none; border-top: 1px solid var(--rule); margin: 48px 0; }
   </style>
   <script src="/analytics.js"></script>
+  <script src="/motion.js" defer></script>
 </head>
 <body>
 
-<nav>
+<nav class="site-nav" aria-label="Main">
   <div class="nav-inner">
     <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
-      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
-      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
       <li class="nav-optional"><a href="/api/">API</a></li>
       <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
-      <li><a href="/#signup" class="nav-account">Get API key</a></li>
+      <li class="nav-secondary"><a href="/#mcp">Use in Claude</a></li>
+      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
+      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
     </ul>
+    <div class="nav-actions">
+      <a href="/#login" id="nav-account" class="nav-login">Log in</a>
+      <a href="/#signup" class="btn btn-primary btn-sm nav-cta">Get a free key <span class="chev" aria-hidden="true">&rsaquo;</span></a>
+    </div>
   </div>
 </nav>
 

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms of Service & Privacy Policy — Vessel Class Finder</title>
+  <meta name="description" content="Terms of Service and Privacy Policy for the Vessel Class Finder API.">
+  <link rel="canonical" href="https://vesselclassfinder.com/terms.html">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
+  <link rel="stylesheet" href="/seo.css">
+  <style>
+    .divider { border: none; border-top: 1px solid var(--rule); margin: 48px 0; }
+  </style>
+  <script src="/analytics.js"></script>
+  <script src="/motion.js" defer></script>
+</head>
+<body>
+
+{{NAV}}
+
+<article>
+  <div class="breadcrumb">
+    <a href="/">Home</a> / Legal
+  </div>
+
+  <h1>Terms of Service</h1>
+  <div class="meta">Last updated: September 2026</div>
+
+  <p>These terms govern your use of the Vessel Class Finder API ("the Service"), operated by WeAreFabbrik. By creating an account or using the API, you agree to these terms.</p>
+
+  <h2>1. What the Service Does</h2>
+  <p>Vessel Class Finder provides a REST API that serves vessel classification data sourced from publicly available IACS (International Association of Classification Societies) publications. We aggregate, structure, and refresh this data weekly.</p>
+
+  <h2>2. Data Accuracy</h2>
+  <p>The data served by this API is derived from publicly available sources. We make reasonable efforts to keep it accurate and up to date, but we do not guarantee the accuracy, completeness, or timeliness of any data returned by the API.</p>
+  <p>This API is not a substitute for official records from classification societies (DNV, Lloyd's Register, Bureau Veritas, etc.). For decisions involving safety, compliance, or financial risk, always verify against the authoritative source.</p>
+
+  <h2>3. Your Account</h2>
+  <ul>
+    <li>You must provide a valid email address and password to register.</li>
+    <li>You are responsible for keeping your API keys secure. Do not share them publicly or embed them in client-side code.</li>
+    <li>You are responsible for all activity under your account and API keys.</li>
+    <li>One account per person or organization. Do not create multiple accounts to bypass usage limits.</li>
+  </ul>
+
+  <h2>4. Usage Limits</h2>
+  <p>API usage is metered and limited based on your plan. One lookup is one IMO number queried; a single request may contain up to 100 IMO numbers.</p>
+  <ul>
+    <li><strong>Free:</strong> 100 lookups per month</li>
+    <li><strong>Starter (€49/mo):</strong> 5,000 lookups per month</li>
+    <li><strong>Pro (€199/mo):</strong> 50,000 lookups per month</li>
+    <li><strong>Enterprise:</strong> Unlimited (custom agreement)</li>
+  </ul>
+  <p>When you exceed your monthly limit, the API returns a 429 status code. Usage resets on the first of each calendar month.</p>
+  <p>Starter and Pro are billed monthly in advance by card through Stripe and renew automatically until cancelled. You can change or cancel your plan at any time from the billing portal; a cancellation takes effect at the end of the current billing period.</p>
+
+  <h2>5. Acceptable Use</h2>
+  <p>You may use the API to build applications, enrich your data, and serve your customers. You may not:</p>
+  <ul>
+    <li>Resell raw data dumps from the API as a standalone data product.</li>
+    <li>Scrape, crawl, or systematically download the entire dataset.</li>
+    <li>Attempt to circumvent rate limits or usage restrictions.</li>
+    <li>Use the API for any unlawful purpose.</li>
+    <li>Interfere with or disrupt the Service.</li>
+  </ul>
+
+  <h2>6. No Warranty</h2>
+  <p>The Service is provided "as is" and "as available" without warranties of any kind, whether express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, or non-infringement.</p>
+  <p>We do not guarantee that the API will be uninterrupted, error-free, or available at all times.</p>
+
+  <h2>7. Limitation of Liability</h2>
+  <p>To the maximum extent permitted by applicable law, WeAreFabbrik shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly, arising from your use of the Service.</p>
+  <p>Our total liability for any claim related to the Service shall not exceed the amount you paid us in the 12 months preceding the claim, or 100 EUR, whichever is greater.</p>
+
+  <h2>8. Termination</h2>
+  <p>We may suspend or terminate your account and API access at any time if:</p>
+  <ul>
+    <li>You violate these terms.</li>
+    <li>Your usage is abusive or places unreasonable load on the Service.</li>
+    <li>We are required to do so by law.</li>
+  </ul>
+  <p>You may delete your account at any time by contacting <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p>
+
+  <h2>9. Changes to These Terms</h2>
+  <p>We may update these terms from time to time. If we make significant changes, we will notify you via the email associated with your account. Continued use of the API after changes take effect constitutes acceptance of the new terms.</p>
+
+  <h2>10. Governing Law</h2>
+  <p>These terms are governed by the laws of Greece and the European Union. Any disputes shall be resolved in the courts of Athens, Greece.</p>
+
+  <h2>11. Contact</h2>
+  <p>Questions about these terms? Email <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p>
+
+  <hr class="divider">
+
+  <h1 id="privacy">Privacy Policy</h1>
+  <div class="meta">Last updated: December 2026</div>
+
+  <h2>What We Collect</h2>
+
+  <h3>Account data</h3>
+  <p>When you register, we collect your email address and store a bcrypt-hashed version of your password. We never store your password in plain text.</p>
+
+  <h3>API usage data</h3>
+  <p>We track the number of lookups (IMO numbers queried) you make per calendar month, associated with your user ID. This is used to enforce plan limits and display your usage.</p>
+
+  <h3 id="mcp">AI assistant connector (MCP server)</h3>
+  <p>When you use Vessel Class Finder from Claude or another AI assistant through our MCP server, we receive only the tool calls the assistant makes: the IMO numbers looked up and, if you connected with one, your API key (used to identify your account and count lookups against your plan). We never receive your conversation with the assistant. Without an API key, lookups are counted only toward a shared daily allowance and are not linked to you. We record an analytics event for each tool call (the tool used and, for batch lookups, how many IMO numbers, not which ones). Hosting server logs (IP address, timestamps) are kept as described under Server logs.</p>
+
+  <h3>Service providers</h3>
+  <p>We use a small number of providers to run the Service. They process data only on our behalf:</p>
+  <ul>
+    <li><strong>Railway</strong> hosts the API.</li>
+    <li><strong>Neon</strong> hosts the PostgreSQL database that stores your account and usage data, in the EU (Frankfurt, Germany).</li>
+    <li><strong>Resend</strong> sends account emails (such as email verification and usage-limit notices) to the address you register with.</li>
+    <li><strong>PostHog</strong> (EU-hosted, Frankfurt) provides product analytics: which pages are viewed and which features are used (for example demo lookups, sign-ups, API lookups and plan changes). Events are linked to your account ID, never your email address, and we don't send IP-based location data.</li>
+    <li><strong>Stripe</strong> processes payments for paid plans. Your card details go directly to Stripe and never reach our servers; we store only your Stripe customer and subscription IDs.</li>
+    <li><strong>Telegram</strong> delivers internal notifications to our team when a new account is created. These include the email address you registered with.</li>
+  </ul>
+
+  <h3>Server logs</h3>
+  <p>Our hosting provider (Railway) collects standard server logs including IP addresses, request timestamps, and HTTP metadata. These are used for debugging and abuse prevention.</p>
+
+  <h2>What We Do Not Collect</h2>
+  <ul>
+    <li>We do not use cookies. Our analytics (PostHog) runs without cookies or browser storage, has no automatic click tracking or session recording, and is never used for advertising.</li>
+    <li>We do not collect or store card details; payments are handled entirely by Stripe.</li>
+    <li>While you are logged in on our website, your API key and account ID are kept in your browser's session storage so the account page works. They are cleared when you log out or close the tab.</li>
+  </ul>
+
+  <h2>How We Use Your Data</h2>
+  <ul>
+    <li>To provide and maintain the API service.</li>
+    <li>To enforce usage limits and prevent abuse.</li>
+    <li>To contact you about service changes or issues with your account.</li>
+    <li>To let you know when you reach 80% and 100% of your monthly lookup limit.</li>
+    <li>To understand, in aggregate, how the site and API are used so we can improve them.</li>
+  </ul>
+
+  <h2>We Do Not Sell Your Data</h2>
+  <p>We will never sell, rent, or share your personal information with third parties for marketing purposes.</p>
+
+  <h2>Data Retention</h2>
+  <p>Your account data is retained for as long as your account is active. If you request account deletion, we will remove your data within 30 days. API usage logs are retained for 12 months for billing and abuse prevention.</p>
+
+  <h2>Your Rights (GDPR)</h2>
+  <p>If you are in the EU, you have the right to:</p>
+  <ul>
+    <li>Access the personal data we hold about you.</li>
+    <li>Request correction or deletion of your data.</li>
+    <li>Export your data in a portable format.</li>
+    <li>Object to processing of your data.</li>
+  </ul>
+  <p>To exercise these rights, email <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p>
+
+  <h2>Contact</h2>
+  <p>For privacy-related questions, email <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p>
+
+</article>
+
+<footer>
+  <div>
+    <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

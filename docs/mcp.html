@@ -13,8 +13,11 @@
   <meta property="og:description" content="Let Claude and other AI assistants check a ship's IACS class status by IMO number. Remote MCP server: free single-ship lookups, batch lookups with an API key.">
   <meta property="og:url" content="https://vesselclassfinder.com/mcp.html">
   <meta name="twitter:card" content="summary">
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
   <link rel="stylesheet" href="/seo.css">
   <script src="/analytics.js"></script>
+  <script src="/motion.js" defer></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -78,18 +81,20 @@
 </head>
 <body>
 
-<nav>
+<nav class="site-nav" aria-label="Main">
   <div class="nav-inner">
     <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
-      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
-      <li class="nav-secondary"><a href="/iacs-class-status-codes.html">Status codes</a></li>
-      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
-      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
       <li class="nav-optional"><a href="/api/">API</a></li>
       <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
-      <li><a href="/#signup" class="nav-account">Get API key</a></li>
+      <li class="nav-secondary"><a href="/#mcp">Use in Claude</a></li>
+      <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
+      <li class="nav-secondary"><a href="/blog/">Guides</a></li>
     </ul>
+    <div class="nav-actions">
+      <a href="/#login" id="nav-account" class="nav-login">Log in</a>
+      <a href="/#signup" class="btn btn-primary btn-sm nav-cta">Get a free key <span class="chev" aria-hidden="true">&rsaquo;</span></a>
+    </div>
   </div>
 </nav>
 

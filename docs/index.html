@@ -82,583 +82,617 @@
     ]
   }
   </script>
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/base.css">
+  <script>document.documentElement.classList.add("js");</script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-
-    :root {
-      --paper: #f6f5f1;
-      --surface: #ffffff;
-      --ink: #15191f;
-      --ink-2: #444c57;
-      --ink-3: #5f6772;
-      --rule: #dcd9d0;
-      --link: #0e4a72;
-      --link-hover: #072f4a;
-      --ok: #1c6b3c;
-      --warn: #9a5200;
-      --bad: #b3261e;
-      --code-bg: #15191f;
-      --code-text: #e8e6df;
-      --serif: "Iowan Old Style", "Charter", "Sitka Text", Cambria, Georgia, serif;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-    }
-
-    html { scroll-padding-top: 72px; scroll-behavior: smooth; }
-    body {
-      font-family: var(--sans);
-      background: var(--paper);
-      color: var(--ink);
-      font-size: 16px;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-    a:hover { color: var(--link-hover); }
-    :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    body { font-size: 16px; line-height: 1.5; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+    a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(11, 95, 115, 0.35); transition: color var(--dur-fast) ease-out, text-decoration-color var(--dur-fast) ease-out; }
+    a:hover { text-decoration-color: currentColor; }
+    .site-nav a, a.btn, .more, footer a { text-decoration: none; }
     code { font-family: var(--mono); font-size: 0.875em; }
-    p code, td code, li code { background: #ebe9e2; padding: 1px 5px; border-radius: 3px; }
+    p code, li code { background: var(--bg-alt); border: 1px solid var(--rule); padding: 1px 5px; border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-    .container { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+    h1, h2 { font-weight: 300; color: var(--ink); }
+    h1 { font-size: clamp(34px, 4.6vw, 48px); line-height: 1.12; letter-spacing: -0.02em; }
+    h2 { font-size: clamp(26px, 3vw, 32px); line-height: 1.12; letter-spacing: -0.02em; }
+    h1 .muted, h2 .muted { color: var(--ink-4); }
+    h3 { font-weight: 400; }
+    .desc { font-size: 16px; line-height: 1.45; color: var(--ink-3); }
 
-    /* Nav */
-    nav {
-      position: sticky; top: 0; z-index: 10;
-      background: var(--paper);
-      border-bottom: 1px solid var(--rule);
+    section, .hero { scroll-margin-top: var(--nav-h); }
+    .band-alt { background: var(--bg-alt); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+
+    /* ---------- Hero ---------- */
+    .hero {
+      background: var(--bg-alt); border-bottom: 1px solid var(--rule);
+      margin-top: calc(-1 * var(--nav-h)); padding: calc(var(--nav-h) + 88px) 0 96px;
     }
-    nav .container { display: flex; justify-content: space-between; align-items: center; height: 56px; gap: 24px; }
-    .logo { font-family: var(--sans); font-size: 17px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -0.3px; white-space: nowrap; }
-    .logo span { color: var(--link); }
-    .logo:hover { color: var(--ink); }
-    nav ul { list-style: none; display: flex; gap: 22px; align-items: center; }
-    nav ul a { color: var(--ink-2); font-size: 14px; text-decoration: none; white-space: nowrap; }
-    nav ul a:hover { color: var(--ink); text-decoration: underline; }
-    nav ul a.nav-account {
-      color: var(--ink); font-weight: 600;
-      border: 1px solid var(--ink); border-radius: 4px; padding: 5px 12px;
-    }
-    nav ul a.nav-account:hover { background: var(--ink); color: var(--paper); text-decoration: none; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 64px; align-items: start; }
+    .hero-copy { display: flex; flex-direction: column; gap: 28px; }
+    .eyebrow { font-size: 14px; color: var(--ink-3); }
 
-    /* Type */
-    h1, h2 { font-family: var(--serif); font-weight: 700; color: var(--ink); }
-    h1 { font-size: clamp(36px, 5.2vw, 56px); line-height: 1.05; letter-spacing: -1px; margin-bottom: 20px; }
-    h2 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; letter-spacing: -0.5px; margin-bottom: 14px; }
-    h3 { font-size: 16px; font-weight: 650; }
-    .lede { font-size: 19px; color: var(--ink-2); max-width: 34em; margin-bottom: 28px; }
-    .section-desc { color: var(--ink-2); max-width: 40em; margin-bottom: 28px; }
-
-    /* Buttons */
-    .btn {
-      display: inline-block; font: inherit; font-size: 15px; font-weight: 600; line-height: 1;
-      padding: 13px 20px; border-radius: 4px; cursor: pointer; text-decoration: none; text-align: center;
-      border: 1px solid var(--ink); transition: background-color .15s, color .15s;
-    }
-    .btn-primary { background: var(--ink); color: var(--paper); }
-    .btn-primary:hover { background: #000; color: var(--paper); }
-    .btn-secondary { background: transparent; color: var(--ink); }
-    .btn-secondary:hover { background: var(--ink); color: var(--paper); }
-    .btn:disabled { opacity: .6; cursor: progress; }
-
-    /* Hero */
-    .hero { padding: 72px 0 80px; border-bottom: 1px solid var(--rule); }
-    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 64px; align-items: start; }
-    .demo { max-width: 520px; }
-    .demo-label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    .demo-label { display: block; font-size: 14px; font-weight: 500; color: var(--ink-2); margin-bottom: 10px; }
     .demo-row { display: flex; gap: 8px; }
     .demo-row input {
-      flex: 1; min-width: 0; padding: 12px 14px; border-radius: 4px;
-      border: 1px solid #b9b5aa; background: var(--surface); color: var(--ink);
+      flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: var(--radius-sm);
+      border: 1px solid var(--field); background: #fff; color: var(--ink);
       font-family: var(--mono); font-size: 16px; letter-spacing: 1px;
+      transition: border-color var(--dur-fast) ease-out, box-shadow var(--dur-fast) ease-out;
     }
-    .demo-row input:focus { outline: 2px solid var(--ink); outline-offset: 0; border-color: var(--ink); }
-    .demo-examples { font-size: 14px; color: var(--ink-3); margin-top: 10px; }
-    .demo-examples button {
-      background: none; border: 0; padding: 0; margin-left: 8px; font: inherit; color: var(--link);
-      cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
+    .demo-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+    .demo-btn { position: relative; min-height: 48px; padding: 0 22px; font-size: 16px; }
+    .demo-btn .spinner { display: none; }
+    .demo-btn.is-loading .btn-label { visibility: hidden; }
+    .demo-btn.is-loading .spinner {
+      display: block; position: absolute; inset: 0; margin: auto; width: 18px; height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; border-radius: 50%;
+      animation: vcf-spin 700ms linear infinite;
     }
-    .demo-result {
-      margin-top: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: 4px;
-      padding: 16px 18px; font-size: 15px;
+    /* One line is always reserved for the message, so showing it doesn't push the page down. */
+    .demo-msg { font-size: 14px; line-height: 20px; min-height: 20px; color: var(--bad); margin-top: 8px; }
+    .demo-msg.is-on { animation: vcf-fade var(--dur-base) var(--ease-out); }
+    .demo-msg .note { color: var(--ink-3); }
+    .demo-examples { font-size: 14px; color: var(--ink-3); margin-top: 4px; }
+    .linklike {
+      background: none; border: 0; padding: 0; font: inherit; color: var(--accent); cursor: pointer;
+      text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(11, 95, 115, 0.35);
+      transition: color var(--dur-fast) ease-out;
     }
-    .demo-result[hidden] { display: none; }
-    .demo-result h3 { font-size: 17px; margin-bottom: 10px; }
-    .demo-result dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; }
-    .demo-result dt { color: var(--ink-3); }
-    .demo-result dd { font-weight: 600; }
-    .demo-result p { margin: 0; }
-    .demo-result .error { color: var(--bad); }
-    .demo-result .note { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
-    .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 32px; }
-    .hero-actions .aside { font-size: 14px; color: var(--ink-2); }
+    .linklike:hover { color: var(--accent-hover); text-decoration-color: currentColor; }
+    .demo-examples .linklike { margin-left: 6px; }
+    .aside { font-size: 14px; color: var(--ink-3); }
 
-    /* Sample record */
-    .record { background: var(--surface); border: 1px solid var(--rule); border-top: 3px solid var(--ink); }
-    .record-head { padding: 16px 20px 14px; border-bottom: 1px solid var(--rule); }
-    .record-head .name { font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
-    .record-head .imo { font-family: var(--mono); font-size: 13px; color: var(--ink-3); }
-    .record dl { display: grid; grid-template-columns: auto 1fr auto; }
-    .record dt, .record dd { padding: 10px 0; border-bottom: 1px solid #ecEAe3; font-size: 15px; line-height: 1.4; }
-    .record dt { padding-left: 20px; color: var(--ink-2); }
-    .record dd { padding-left: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .record dd.key { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--ink-3); padding-right: 20px; text-align: right; display: flex; align-items: center; justify-content: flex-end; }
-    .record dl > :nth-last-child(-n+3) { border-bottom: 0; }
-    .record-foot { font-size: 13px; color: var(--ink-3); padding: 12px 20px; border-top: 1px solid var(--rule); background: #faf9f6; }
-    .st { font-weight: 600; white-space: nowrap; }
-    .st::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 7px; vertical-align: 1px; }
-    .st-ok { color: var(--ok); } .st-ok::before { background: var(--ok); }
-    .st-warn { color: var(--warn); } .st-warn::before { background: var(--warn); }
-    .st-bad { color: var(--bad); } .st-bad::before { background: var(--bad); }
+    /* Record card: the sample, then the live result. */
+    .record {
+      position: relative; background: #fff; border-radius: var(--radius-lg); padding: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+    .record::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      box-shadow: var(--shadow-lg);
+    }
+    /* Tall enough for the longest record, so a lookup result never moves the page. */
+    .record-body { min-height: 404px; display: flex; flex-direction: column; transition: opacity var(--dur-fast) ease-out; }
+    .record-body.is-out { opacity: 0; }
+    .record-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 16px; }
+    .record-head .name { font-size: 22px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.25; }
+    .record-head .imo { font-family: var(--mono); font-size: 13px; color: var(--ink-4); margin-top: 4px; }
+    .rec-rows { margin: 0; }
+    .rec-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+    .rec-row dt { color: var(--ink-3); }
+    .rec-row dd { font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+    .rec-row dd.key { font-family: var(--mono); font-size: 12px; color: var(--ink-4); min-width: 150px; }
+    .record-foot { margin-top: auto; padding-top: 12px; font-size: 13px; line-height: 1.45; color: var(--ink-4); }
+    .record-empty { padding: 8px 0 4px; animation: vcf-rise-8 var(--dur-base) var(--ease-out); }
+    .record-empty .empty-title { font-size: 18px; font-weight: 400; margin-bottom: 8px; }
+    .record-empty p { font-size: 15px; color: var(--ink-3); line-height: 1.5; }
+    .record-empty p + p { margin-top: 10px; }
 
-    /* Sections */
-    section { padding: 80px 0; border-bottom: 1px solid var(--rule); }
-    .split { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 56px; align-items: start; }
-    .split > div > p + p { margin-top: 12px; }
-    .split .section-desc { margin-bottom: 0; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap;
+      font-size: 13px; font-weight: 500; padding: 4px 10px; border-radius: 9999px;
+      color: var(--ink-2); background: var(--bg-alt);
+      transition: color var(--dur-base) ease-out, background-color var(--dur-base) ease-out;
+    }
+    .pill .dot { position: relative; width: 6px; height: 6px; border-radius: 9999px; background: var(--ink-4); }
+    .pill .dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; opacity: 0; }
+    .pill-ok { color: var(--ok); background: var(--ok-bg); } .pill-ok .dot { background: var(--ok-dot); }
+    .pill-warn { color: var(--warn); background: var(--warn-bg); } .pill-warn .dot { background: var(--warn-dot); }
+    .pill-bad { color: var(--bad); background: var(--bad-bg); } .pill-bad .dot { background: var(--bad-dot); }
 
-    /* Tables */
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 15px; }
-    th, td { text-align: left; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-    th { font-size: 13px; font-weight: 600; color: var(--ink-3); border-bottom: 1px solid var(--ink); }
-    td.mono { font-family: var(--mono); font-size: 14px; white-space: nowrap; }
-    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-    tbody tr:last-child td { border-bottom: 0; }
+    /* ---------- Sections ---------- */
+    .section { padding: 96px 0; }
+    .section-head { max-width: 720px; margin-bottom: 48px; }
+    .section-head h2 + p { margin-top: 12px; }
 
-    /* Code */
-    .code-block { background: var(--code-bg); border-radius: 4px; overflow: hidden; }
-    .code-block + .code-block { margin-top: 12px; }
-    .code-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 16px; border-bottom: 1px solid #2b3039; }
-    .code-title { font-size: 13px; color: #a9aeb6; }
-    pre { padding: 16px; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.65; color: var(--code-text); }
-    .cm { color: #8b919a; }
-    .str { color: #b9d8a6; }
-    .num { color: #e9c08a; }
-    .key { color: #e8e6df; }
-    .kw { color: #e8e6df; }
-    .tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+    .card {
+      background: #fff; border: 1px solid var(--rule); border-radius: var(--radius); padding: 28px;
+      box-shadow: var(--shadow-xs);
+      transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+    }
+    @media (hover: hover) {
+      .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+      .card.featured:hover { box-shadow: var(--shadow-lg); }
+    }
+
+    .uses-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .use { display: flex; flex-direction: column; gap: 12px; }
+    .use .num {
+      width: 40px; height: 40px; border-radius: var(--radius); background: var(--accent-tint); color: var(--accent);
+      display: inline-flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 14px; font-weight: 500;
+    }
+    .use h3 { font-size: 18px; letter-spacing: -0.01em; }
+    .use h3 a { color: var(--ink); text-decoration: none; }
+    .use h3 a:hover { color: var(--accent); }
+    .use p { font-size: 15px; line-height: 1.45; color: var(--ink-3); }
+    .more { font-size: 14px; margin-top: auto; }
+
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; }
+    .two-col h2 { font-size: 26px; letter-spacing: -0.01em; margin-bottom: 16px; }
+    .two-col .desc { margin-bottom: 24px; }
+    .rows { list-style: none; }
+    .rows li { display: flex; gap: 16px; padding: 11px 0; border-top: 1px solid var(--rule); font-size: 14px; line-height: 1.4; }
+    .rows li > :last-child { color: var(--ink-3); }
+    .rows code { flex: 0 0 190px; color: var(--ink); font-size: 13px; background: none; border: 0; padding: 0; }
+    .st-name { flex: 0 0 120px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    .sq { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+    .st-ok { color: var(--ok); } .st-ok .sq { background: var(--ok-dot); }
+    .st-warn { color: var(--warn); } .st-warn .sq { background: var(--warn-dot); }
+    .st-bad { color: var(--bad); } .st-bad .sq { background: var(--bad-dot); }
+
+    /* ---------- API ---------- */
+    .api-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 64px; align-items: start; }
+    .api-copy { display: flex; flex-direction: column; gap: 20px; }
+    .facts { list-style: none; font-size: 15px; }
+    .facts li { padding: 12px 0; border-top: 1px solid var(--rule); color: var(--ink-3); }
+    .facts li:last-child { border-bottom: 1px solid var(--rule); }
+    .facts strong { color: var(--ink); font-weight: 500; }
+    .api-more { font-size: 15px; }
+
+    .code-card { background: var(--navy); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 20px 80px -16px rgba(0, 55, 112, 0.14), 0 10px 60px -16px rgba(0, 59, 137, 0.06); }
+    .code-header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--navy-line); }
+    .tabs { position: relative; display: flex; flex-wrap: wrap; gap: 4px; }
+    .tab-ind {
+      position: absolute; left: 0; top: 0; width: 100px; border-radius: var(--radius-sm); background: #1a2c44;
+      transform-origin: 0 0; transition: transform 200ms var(--ease-out); pointer-events: none;
+    }
+    .tab-ind.no-anim { transition: none; }
     .tabs button {
-      background: none; border: 0; color: #a9aeb6; font: inherit; font-size: 13px;
-      padding: 4px 10px; border-radius: 3px; cursor: pointer;
+      position: relative; z-index: 1; background: none; border: 0; cursor: pointer;
+      font: inherit; font-size: 13px; padding: 8px 12px; border-radius: var(--radius-sm); color: #9eadc2;
+      transition: color var(--dur-fast) ease-out;
     }
-    .tabs button:hover { color: #fff; }
-    .tabs button[aria-selected="true"] { background: #2b3039; color: #fff; }
-    .copy-btn {
-      background: none; border: 1px solid #3a404a; color: #c9cdd3; font: inherit; font-size: 12px;
-      padding: 4px 10px; border-radius: 3px; cursor: pointer;
-    }
-    .copy-btn:hover { color: #fff; border-color: #8b919a; }
+    .tabs button:hover, .tabs button[aria-selected="true"] { color: #fff; }
     .code-header .copy-btn { margin-left: auto; }
-    .snippets + .code-block { margin-top: 12px; }
-    #account .snippets { margin-top: 32px; }
-    .snippet-note { font-size: 14px; color: var(--ink-2); margin-top: 10px; }
-    .facts { list-style: none; margin-top: 20px; }
-    .facts li { padding: 8px 0; border-top: 1px solid var(--rule); font-size: 15px; color: var(--ink-2); }
-    .facts li strong { color: var(--ink); font-weight: 600; }
+    .code-card pre { margin: 0; padding: 24px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.6; color: var(--code-text); }
+    /* One fixed height for every language, so switching tabs never moves the page; the longest scrolls. */
+    .snippets pre { height: calc(10 * 1.6em + 48px); overflow: auto; transition: opacity 120ms ease-out; }
+    .snippets pre.is-out { opacity: 0; }
+    .code-divider { padding: 10px 24px; font-size: 12px; color: #9eadc2; border-top: 1px solid var(--navy-line); border-bottom: 1px solid var(--navy-line); }
+    .code-card pre.response { color: #b6f2c7; }
+    .snippet-note { font-size: 14px; color: var(--ink-3); margin-top: 12px; }
 
-    .api-more { margin-top: 18px; font-weight: 600; }
-
-    /* Who uses this */
-    .uses h2 { margin-bottom: 36px; }
-    .uses-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
-    .uses-grid article { border-top: 2px solid var(--ink); padding-top: 18px; }
-    .uses-grid h3 { font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -0.2px; margin-bottom: 10px; }
-    .uses-grid h3 a { color: var(--ink); text-decoration: none; }
-    .uses-grid h3 a:hover { color: var(--link); text-decoration: underline; }
-    .uses-grid p { color: var(--ink-2); }
-    .uses-grid .more { display: inline-block; margin-top: 12px; font-size: 15px; }
-
-    /* Dark band (MCP) */
-    .band-dark { background: var(--code-bg); color: var(--code-text); border-bottom: 0; }
-    .band-dark h2 { color: #fff; }
-    .band-dark a { color: #9fcbea; }
+    /* ---------- MCP band ---------- */
+    .band-dark { background: var(--navy); color: #fff; }
+    .mcp-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 48px 64px; align-items: center; }
+    .band-dark h2 { color: #fff; margin-bottom: 20px; }
+    .band-dark h2 .muted { color: #9eadc2; }
+    .band-dark p { color: #c3cfdd; line-height: 1.45; }
+    .band-dark a { color: #9ad3df; text-decoration-color: rgba(154, 211, 223, 0.4); }
     .band-dark a:hover { color: #fff; }
-    .band-dark :focus-visible { outline-color: #fff; }
-    .band-lede { font-size: 19px; max-width: 36em; color: var(--code-text); }
-    .connector { margin: 32px 0 24px; max-width: 640px; }
-    .connector-label { display: block; font-size: 13px; font-weight: 600; color: #b4b9c0; margin-bottom: 8px; }
-    .connector-row { display: flex; align-items: stretch; border: 1px solid #3a404a; border-radius: 4px; }
+    .band-dark :focus-visible { outline-color: #9ad3df; }
+    .connector-label { display: block; font-size: 13px; font-weight: 500; color: #c3cfdd; margin-bottom: 10px; }
+    .connector-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
     .connector-row code {
-      flex: 1; min-width: 0; padding: 12px 14px; font-size: 15px; color: #fff; background: #0c0f13;
-      border-radius: 4px 0 0 4px; overflow-wrap: anywhere;
+      flex: 1 1 260px; min-width: 0; min-height: 48px; padding: 12px 16px; display: flex; align-items: center;
+      font-size: 14px; color: #fff; background: var(--navy-2); border: 1px solid #273951; border-radius: var(--radius-sm); white-space: nowrap; overflow-x: auto;
     }
-    .connector-row .copy-btn { border: 0; border-left: 1px solid #3a404a; border-radius: 0 4px 4px 0; padding: 0 18px; font-size: 14px; color: #fff; }
-    .connector-row .copy-btn:hover { background: #2b3039; }
-    .band-fine { color: #b4b9c0; max-width: 40em; }
+    .copy-btn--band { min-height: 48px; padding: 0 18px; font-size: 15px; background: #fff; color: var(--ink); border-color: #fff; }
+    .copy-btn--band:hover { color: var(--accent); border-color: #fff; }
+    .copy-btn--band.is-copied { color: var(--ok); border-color: #fff; }
 
-    /* Pricing */
-    .pricing td { padding-top: 16px; padding-bottom: 16px; vertical-align: middle; }
-    .pricing .plan { font-weight: 650; }
-    .pricing .price { font-family: var(--serif); font-size: 22px; font-weight: 700; white-space: nowrap; }
-    .pricing .price span { font-family: var(--sans); font-size: 14px; font-weight: 400; color: var(--ink-3); }
-    .pricing td:last-child { text-align: right; padding-right: 0; }
-    .pricing .btn { padding: 10px 16px; font-size: 14px; white-space: nowrap; }
-    .pricing-note { font-size: 14px; color: var(--ink-2); margin-top: 16px; }
+    /* ---------- Pricing ---------- */
+    .price-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .plan { display: flex; flex-direction: column; gap: 16px; }
+    .plan.featured { border-color: var(--accent); box-shadow: var(--shadow-lg); }
+    .plan-name { font-size: 16px; font-weight: 500; }
+    .plan.featured .plan-name { color: var(--accent); }
+    .plan-price { font-size: 36px; line-height: 1; letter-spacing: -0.02em; font-weight: 300; white-space: nowrap; }
+    .plan-price .amt { display: inline-block; font-variant-numeric: tabular-nums; }
+    .plan-price .per { font-size: 15px; color: var(--ink-4); letter-spacing: 0; }
+    .plan-quota { font-size: 15px; color: var(--ink-3); }
+    .plan .btn { margin-top: auto; width: 100%; }
+    .pricing-note { font-size: 14px; color: var(--ink-3); margin-top: 24px; }
 
-    /* FAQ */
-    .faq details { border-bottom: 1px solid var(--rule); }
-    .faq details:first-child { border-top: 1px solid var(--ink); }
-    .faq summary { font-weight: 600; font-size: 17px; cursor: pointer; padding: 16px 0; list-style-position: outside; }
-    .faq summary:hover { color: var(--link); }
-    .faq details p { padding: 0 0 18px; color: var(--ink-2); max-width: 44em; }
-
-    /* Signup */
-    .signup-form { max-width: 420px; }
-    .signup-form label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
-    .signup-form input {
-      width: 100%; padding: 12px 14px; border-radius: 4px; border: 1px solid #b9b5aa;
-      background: var(--surface); color: var(--ink); font: inherit; margin-bottom: 14px;
+    /* ---------- FAQ + signup ---------- */
+    .faq-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr); gap: 64px; align-items: start; }
+    .faq h2 { margin-bottom: 32px; }
+    .qa { border-top: 1px solid var(--rule); }
+    .qa:last-child { border-bottom: 1px solid var(--rule); }
+    .qa summary {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      list-style: none; cursor: pointer; padding: 18px 0; font-size: 16px; font-weight: 400; color: var(--ink);
+      transition: color var(--dur-fast) ease-out;
     }
-    .signup-form input:focus { outline: 2px solid var(--ink); outline-offset: 0; border-color: var(--ink); }
-    .signup-form .btn { width: 100%; padding: 14px; font-size: 16px; }
-    .form-fine { font-size: 13px; color: var(--ink-3); margin-top: 12px; }
-    .form-message { margin-top: 16px; padding: 12px 14px; border-radius: 4px; font-size: 14px; display: none; }
-    .form-message.success { display: block; background: #e6f0e8; border: 1px solid #b7d3bf; color: var(--ok); }
-    .form-message.error { display: block; background: #f8e7e5; border: 1px solid #e5bdb8; color: var(--bad); }
+    .qa summary::-webkit-details-marker { display: none; }
+    .qa summary:hover { color: var(--accent); }
+    .qa .arr { flex: none; width: 16px; height: 16px; color: var(--ink-4); transition: transform 200ms var(--ease-out); }
+    .qa[open] .arr { transform: rotate(90deg); }
+    .qa-body { display: grid; grid-template-rows: 1fr; }
+    .qa-inner { overflow: hidden; }
+    .qa-inner p { padding: 0 0 18px; font-size: 15px; line-height: 1.5; color: var(--ink-3); max-width: 44em; }
+    .js .qa-body { transition: grid-template-rows 250ms var(--ease-out), opacity 250ms var(--ease-out); }
+    .js .qa:not(.is-open) .qa-body { grid-template-rows: 0fr; opacity: 0; }
+    .js .qa .arr { transform: none; }
+    .js .qa.is-open .arr { transform: rotate(90deg); }
+
+    .signup-card { position: relative; background: #fff; border-radius: var(--radius-lg); padding: 32px; box-shadow: var(--shadow-lg); }
+    .signup-card::after {
+      content: ""; position: absolute; inset: -4px; border-radius: 20px; pointer-events: none;
+      box-shadow: 0 0 0 4px var(--accent-ring); opacity: 0;
+    }
+    .signup-card.is-flash::after { animation: vcf-ring 1500ms ease-out; }
+    .signup-card h2 { font-size: 26px; letter-spacing: -0.01em; margin-bottom: 10px; }
+    .signup-card .desc { font-size: 15px; margin-bottom: 20px; }
+    .signup-card label { display: block; font-size: 14px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; }
+    .signup-card label .hint { font-weight: 400; color: var(--ink-4); }
+    .signup-card input {
+      width: 100%; height: 48px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--field);
+      background: #fff; color: var(--ink); font: inherit; font-size: 16px; margin-bottom: 16px;
+      transition: border-color var(--dur-fast) ease-out, box-shadow var(--dur-fast) ease-out;
+    }
+    .signup-card input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+    .signup-card .btn { width: 100%; min-height: 48px; font-size: 16px; }
+    .form-fine { font-size: 13px; line-height: 1.45; color: var(--ink-4); margin-top: 14px; }
+    .form-message { margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 14px; display: none; }
+    .form-message.success { display: block; background: var(--ok-bg); border: 1px solid #b7e3c6; color: var(--ok); animation: vcf-rise-8 var(--dur-base) var(--ease-out); }
+    .form-message.error { display: block; background: var(--bad-bg); border: 1px solid #f1c3bc; color: var(--bad); animation: vcf-rise-8 var(--dur-base) var(--ease-out); }
     .api-key-display {
-      margin-top: 12px; padding: 12px 14px; background: var(--code-bg); border-radius: 4px;
+      padding: 12px 14px; background: var(--navy); border-radius: var(--radius-sm);
       font-family: var(--mono); font-size: 13px; word-break: break-all; user-select: all; color: var(--code-text);
     }
 
-    /* Account */
+    /* ---------- Account ---------- */
     #account[hidden] { display: none; }
-    .account-card { background: var(--surface); border: 1px solid var(--rule); border-top: 3px solid var(--ink); padding: 24px; display: grid; gap: 22px; }
-    .account-card h3 { font-size: 14px; color: var(--ink-2); margin-bottom: 8px; }
+    #account:not([hidden]) .account-card { animation: vcf-rise var(--dur-base) var(--ease-out); }
+    .account-card { background: #fff; border: 1px solid var(--rule); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 28px; display: grid; gap: 24px; margin-bottom: 24px; }
+    .account-card h3 { font-size: 14px; font-weight: 500; color: var(--ink-3); margin-bottom: 8px; }
     .key-row { display: flex; gap: 8px; align-items: stretch; }
-    .key-row .api-key-display { margin-top: 0; flex: 1; min-width: 0; }
-    .key-row .copy-btn { border-color: var(--ink); color: var(--ink); }
-    .key-row .copy-btn:hover { background: var(--ink); color: var(--paper); }
-    .usage-bar { height: 8px; background: #ebe9e2; overflow: hidden; margin: 8px 0 6px; }
-    .usage-bar div { height: 100%; background: var(--ink); width: 0; transition: width .4s; }
-    .usage-bar div.warn { background: var(--warn); }
-    .usage-bar div.full { background: var(--bad); }
-    .usage-text { font-size: 15px; color: var(--ink-2); }
-    .usage-text strong { color: var(--ink); }
+    .key-row .api-key-display { flex: 1; min-width: 0; }
+    .usage-bar { height: 8px; background: var(--rule); border-radius: 9999px; overflow: hidden; margin: 8px 0 6px; }
+    .usage-bar div { height: 100%; width: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); transition: transform var(--dur-slow) var(--ease-out); }
+    .usage-bar div.warn { background: var(--warn-dot); }
+    .usage-bar div.full { background: var(--bad-dot); }
+    .usage-text { font-size: 15px; color: var(--ink-3); }
+    .usage-text strong { color: var(--ink); font-weight: 500; }
     .plan-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-    .account-footer { margin-top: 16px; font-size: 14px; color: var(--ink-2); }
+    .account-footer { margin-top: 16px; font-size: 14px; color: var(--ink-3); }
 
-    /* Footer */
-    footer { padding: 48px 0 56px; font-size: 14px; color: var(--ink-2); }
-    .foot-grid { display: grid; grid-template-columns: 1.2fr repeat(3, 1fr); gap: 32px; }
-    footer h3 { font-size: 13px; color: var(--ink-3); font-weight: 600; margin-bottom: 10px; }
-    footer ul { list-style: none; }
-    footer li { margin-bottom: 6px; }
-    footer a { color: var(--ink-2); text-decoration: none; }
-    footer a:hover { color: var(--ink); text-decoration: underline; }
-    footer .logo { font-size: 17px; display: inline-block; margin-bottom: 8px; }
+    /* ---------- Footer ---------- */
+    footer { border-top: 1px solid var(--rule); }
+    .foot-grid { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 32px; padding-top: 64px; padding-bottom: 64px; font-size: 14px; }
+    footer h3 { font-size: 14px; font-weight: 500; margin-bottom: 10px; }
+    footer ul { list-style: none; display: grid; gap: 8px; }
+    footer p { color: var(--ink-3); line-height: 1.45; margin-top: 8px; }
+    footer li a { color: var(--ink-3); }
+    footer li a:hover { color: var(--accent); }
 
-    @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; scroll-behavior: auto !important; }
+    /* ---------- Motion ---------- */
+    @keyframes vcf-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes vcf-rise-8 { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes vcf-rise-16 { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+    @keyframes vcf-fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes vcf-sq { from { transform: scale(0.6); } to { transform: none; } }
+    @keyframes vcf-pulse { 0% { opacity: 0; transform: scale(1); } 1% { opacity: 0.55; transform: scale(1); } 100% { opacity: 0; transform: scale(3.2); } }
+    @keyframes vcf-shake { 0%, 100% { transform: none; } 16.6%, 50%, 83.3% { transform: translateX(-4px); } 33.3%, 66.6% { transform: translateX(4px); } }
+    @keyframes vcf-spin { to { transform: rotate(360deg); } }
+    @keyframes vcf-ring { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+
+    .demo-row.is-shake { animation: vcf-shake 300ms ease-out; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      /* Hero, on load: copy in sequence, then the card, its rows, and one pulse. */
+      .js .hero-copy > * { animation: vcf-rise 250ms var(--ease-out) backwards; }
+      .js .hero-copy > :nth-child(1) { animation-delay: 100ms; }
+      .js .hero-copy > :nth-child(2) { animation-delay: 160ms; }
+      .js .hero-copy > :nth-child(3) { animation-delay: 220ms; }
+      .js .hero-copy > :nth-child(4) { animation-delay: 280ms; }
+      .js .record.is-intro { animation: vcf-rise-16 var(--dur-base) var(--ease-out) 360ms backwards; }
+      .js .record.is-intro::before { animation: vcf-fade var(--dur-slow) var(--ease-out) 360ms backwards; }
+      .js .record.is-intro .rec-row { animation: vcf-rise-8 250ms var(--ease-out) backwards; animation-delay: calc(560ms + var(--r, 0) * 40ms); }
+      .js .record.is-intro .pill .dot::after { animation: vcf-pulse 600ms ease-out 1010ms backwards; }
+      .js .record.rows-in .rec-row { animation: vcf-rise-8 250ms var(--ease-out) backwards; animation-delay: calc(var(--r, 0) * 40ms); }
+
+      /* Scroll reveals: hidden only once the script has set html.js; motion.js adds .is-in. */
+      .js [data-reveal]:not([data-stagger]):not(.is-in),
+      .js [data-stagger]:not(.is-in) > * { opacity: 0; }
+      .js [data-reveal].is-in:not([data-stagger]) { animation: vcf-rise 400ms var(--ease-out) backwards; }
+      .js [data-stagger].is-in > * { animation: vcf-rise 400ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * var(--step, 60ms)); }
+      .js .status-rows.is-in .sq { animation: vcf-sq 250ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 40ms + 100ms); }
     }
-    @media (max-width: 900px) {
-      .hero-grid, .split { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-      .uses-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+
+    @media (max-width: 960px) {
+      .hero-grid, .api-grid, .mcp-grid, .faq-grid, .two-col { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+      .uses-grid { grid-template-columns: minmax(0, 1fr); }
+      .price-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .foot-grid { grid-template-columns: 1fr 1fr; }
-      nav .nav-secondary { display: none; }
     }
     @media (max-width: 600px) {
-      .hero { padding: 40px 0 56px; }
-      section { padding: 56px 0; }
-      .lede { font-size: 17px; }
+      .container { padding: 0 20px; }
+      .hero { padding: calc(var(--nav-h) + 40px) 0 56px; }
+      .section { padding: 64px 0; }
       .demo-row { flex-direction: column; }
-      nav ul { gap: 14px; }
-      nav .nav-optional { display: none; }
-      .record dl { grid-template-columns: auto 1fr; }
-      .record dd.key { display: none; }
-      .keys-note { display: none; }
-      .record dl > :nth-last-child(-n+3) { border-bottom: 1px solid #ecEAe3; }
-      .record dl > :nth-last-child(-n+2) { border-bottom: 0; }
-      .pricing td:last-child { text-align: left; }
-      .pricing tr { display: grid; grid-template-columns: 1fr auto; }
-      .pricing td { border-bottom: 0; padding: 4px 0; }
-      .pricing tr td:nth-child(3) { grid-column: 1; color: var(--ink-2); }
-      .pricing tr td:nth-child(3)::after { content: " lookups a month"; }
-      .pricing tr td:last-child { grid-column: 1 / -1; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
-      .pricing thead { display: none; }
-      .pricing .btn { width: 100%; }
+      .demo-row input { flex: none; }
+      .demo-msg { min-height: 40px; }
+      .record { padding: 20px; }
+      .record-body { min-height: 424px; }
+      .rec-row { grid-template-columns: minmax(0, 1fr) auto; }
+      .rec-row dd.key, .keys-note { display: none; }
+      .rows li { flex-direction: column; gap: 4px; }
+      .rows code, .st-name { flex: none; }
+      .price-grid { grid-template-columns: minmax(0, 1fr); }
+      .signup-card { padding: 24px; }
       .foot-grid { grid-template-columns: 1fr; }
     }
   </style>
   <script src="/analytics.js"></script>
+  <script src="/motion.js" defer></script>
 </head>
 <body>
 
-<nav>
-  <div class="container">
+<nav class="site-nav" aria-label="Main">
+  <div class="nav-inner">
     <a href="/" class="logo">vessel<span>class</span>finder</a>
     <ul>
       <li class="nav-optional"><a href="/api/">API</a></li>
-      <li class="nav-optional"><a href="#pricing">Pricing</a></li>
-      <li class="nav-secondary"><a href="/mcp.html">MCP</a></li>
+      <li class="nav-optional"><a href="/#pricing">Pricing</a></li>
+      <li class="nav-secondary"><a href="/#mcp">Use in Claude</a></li>
       <li class="nav-secondary"><a href="/class-societies/">Class societies</a></li>
       <li class="nav-secondary"><a href="/blog/">Guides</a></li>
-      <li><a href="#signup" id="nav-account" class="nav-account" onclick="navAccount(event)">Log in</a></li>
     </ul>
+    <div class="nav-actions">
+      <a href="/#login" id="nav-account" class="nav-login">Log in</a>
+      <a href="/#signup" class="btn btn-primary btn-sm nav-cta">Get a free key <span class="chev" aria-hidden="true">&rsaquo;</span></a>
+    </div>
   </div>
 </nav>
 
 <header class="hero">
   <div class="container hero-grid">
-    <div>
-      <h1>Is the ship in class?</h1>
-      <p class="lede">Look up any ship&rsquo;s classification society, IACS class status and survey dates by IMO number. One JSON API over the IACS Vessels in Class list, refreshed every Sunday.</p>
-      <form class="demo" onsubmit="runDemo(event)">
+    <div class="hero-copy">
+      <p class="eyebrow">Every ship in the IACS Vessels in Class list &middot; refreshed every Sunday</p>
+      <h1>Is the ship in class? <span class="muted">Class society, IACS status and survey dates for any ship, by IMO number.</span></h1>
+      <form class="demo" onsubmit="runDemo(event)" novalidate>
         <label class="demo-label" for="demo-imo">Try it, no signup needed</label>
         <div class="demo-row">
-          <input id="demo-imo" inputmode="numeric" pattern="[0-9]{7}" maxlength="7" placeholder="7-digit IMO, e.g. 9321483" required>
-          <button class="btn btn-primary" id="demo-btn" type="submit">Look up</button>
+          <input id="demo-imo" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="7-digit IMO, e.g. 9321483" aria-describedby="demo-msg">
+          <button class="btn btn-primary demo-btn" id="demo-btn" type="submit"><span class="btn-label">Look up <span class="chev" aria-hidden="true">&rsaquo;</span></span><span class="spinner" aria-hidden="true"></span><span class="sr-only" id="demo-status" aria-live="polite"></span></button>
         </div>
-        <div class="demo-examples">Examples:<button type="button" onclick="demoExample('9811000')">Ever Given</button><button type="button" onclick="demoExample('9321483')">Emma Maersk</button><button type="button" onclick="demoExample('9703291')">MSC Oscar</button></div>
-        <div class="demo-result" id="demo-result" hidden aria-live="polite"></div>
+        <div class="demo-msg" id="demo-msg" aria-live="polite"></div>
+        <div class="demo-examples">Examples:<button type="button" class="linklike" onclick="demoExample('9811000')">Ever Given</button><button type="button" class="linklike" onclick="demoExample('9321483')">Emma Maersk</button><button type="button" class="linklike" onclick="demoExample('9703291')">MSC Oscar</button></div>
       </form>
-      <div class="hero-actions">
-        <a href="#signup" class="btn btn-secondary">Get a free API key</a>
-        <span class="aside">100 lookups a month free. Using Claude? <a href="/mcp.html">Add the MCP connector</a>.</span>
-      </div>
+      <p class="aside"><a href="#signup">Get a free API key</a> for 100 lookups a month. Using Claude? <a href="#mcp">Add the MCP connector</a>.</p>
     </div>
 
-    <figure class="record" aria-label="Example lookup result">
-      <div class="record-head">
-        <div class="name">EVER GIVEN</div>
-        <div class="imo">IMO 9811000</div>
+    <figure class="record is-intro" id="record" aria-label="Lookup result">
+      <div class="record-body" id="record-body" aria-live="polite">
+        <div class="record-head">
+          <div>
+            <div class="name">EVER GIVEN</div>
+            <div class="imo">IMO 9811000</div>
+          </div>
+          <span class="pill pill-ok"><span class="dot"></span>In class</span>
+        </div>
+        <dl class="rec-rows">
+          <div class="rec-row" style="--r:0"><dt>Class society</dt><dd>ABS</dd><dd class="key">class</dd></div>
+          <div class="rec-row" style="--r:1"><dt>Status</dt><dd>Delivered</dd><dd class="key">status</dd></div>
+          <div class="rec-row" style="--r:2"><dt>Last survey</dt><dd>12/07/2023</dd><dd class="key">date_of_survey</dd></div>
+          <div class="rec-row" style="--r:3"><dt>Next survey</dt><dd>24/09/2028</dd><dd class="key">date_of_next_survey</dd></div>
+          <div class="rec-row" style="--r:4"><dt>Status since</dt><dd>25/10/2018</dd><dd class="key">date_of_latest_status</dd></div>
+        </dl>
+        <figcaption class="record-foot">One record from <code>POST /vessels</code>. Delivered means in class.<span class="keys-note"> The grey column is the JSON field name.</span></figcaption>
       </div>
-      <dl>
-        <dt>Class society</dt><dd>ABS</dd><dd class="key">class</dd>
-        <dt>Status</dt><dd><span class="st st-ok">Delivered</span></dd><dd class="key">status</dd>
-        <dt>Last survey</dt><dd>12/07/2023</dd><dd class="key">date_of_survey</dd>
-        <dt>Next survey</dt><dd>24/09/2028</dd><dd class="key">date_of_next_survey</dd>
-        <dt>Status since</dt><dd>25/10/2018</dd><dd class="key">date_of_latest_status</dd>
-      </dl>
-      <figcaption class="record-foot">One record from <code>POST /vessels</code>. Delivered means in class.<span class="keys-note"> The right-hand column is the JSON field name.</span></figcaption>
     </figure>
   </div>
 </header>
 
-<section id="uses" class="uses">
+<section id="uses" class="section">
   <div class="container">
-    <h2>Who uses this</h2>
-    <div class="uses-grid">
-      <article>
+    <div class="section-head" data-reveal>
+      <h2>Built for the checks that block a deal. <span class="muted">Class status is one line of due diligence. It should take one call.</span></h2>
+    </div>
+    <div class="uses-grid" data-reveal data-stagger="60">
+      <article class="card use">
+        <span class="num">01</span>
         <h3><a href="/use-cases/sanctions-kyc-screening.html">Sanctions and KYC screening</a></h3>
         <p>Flag ships whose class was suspended or withdrawn, that moved to a non-IACS society, or that have no IACS record at all, alongside your sanctions screening.</p>
-        <a class="more" href="/use-cases/sanctions-kyc-screening.html">Class checks in screening</a>
+        <a class="more" href="/use-cases/sanctions-kyc-screening.html">Class checks in screening <span class="chev" aria-hidden="true">&rsaquo;</span></a>
       </article>
-      <article>
+      <article class="card use">
+        <span class="num">02</span>
         <h3><a href="/use-cases/charter-vetting.html">Charter vetting</a></h3>
         <p>Before fixture, confirm a nominated ship is in class, its next survey isn&rsquo;t overdue and its status hasn&rsquo;t changed recently.</p>
-        <a class="more" href="/use-cases/charter-vetting.html">Vetting a nominated ship</a>
+        <a class="more" href="/use-cases/charter-vetting.html">Vetting a nominated ship <span class="chev" aria-hidden="true">&rsaquo;</span></a>
       </article>
-      <article>
+      <article class="card use">
+        <span class="num">03</span>
         <h3><a href="/use-cases/marine-insurance.html">Marine insurance underwriting</a></h3>
         <p>Keeping class is typically a condition of hull and machinery and P&amp;I cover. Check one ship at submission, or re-check a whole book by API.</p>
-        <a class="more" href="/use-cases/marine-insurance.html">Class checks for underwriters</a>
+        <a class="more" href="/use-cases/marine-insurance.html">Class checks for underwriters <span class="chev" aria-hidden="true">&rsaquo;</span></a>
       </article>
     </div>
   </div>
 </section>
 
-<section id="data">
-  <div class="container split">
+<section id="data" class="section" style="padding-top: 0;">
+  <div class="container two-col">
     <div>
-      <h2>What a lookup returns</h2>
-      <p class="section-desc">Every ship in the IACS Vessels in Class list, classed by one of the 12 IACS member societies. IACS publishes the list only as a ZIP of CSV files. We load each Sunday&rsquo;s file and swap it in whole, so you never get a half-updated answer.</p>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Field</th><th>What it holds</th></tr></thead>
-        <tbody>
-          <tr><td class="mono">imo</td><td>IMO number</td></tr>
-          <tr><td class="mono">vessel_name</td><td>Ship name as IACS lists it</td></tr>
-          <tr><td class="mono">class</td><td>Society code, e.g. <code>NV</code> for DNV, <code>LRS</code> for Lloyd&rsquo;s Register</td></tr>
-          <tr><td class="mono">status</td><td>Latest IACS class status</td></tr>
-          <tr><td class="mono">date_of_survey</td><td>Date of the last survey</td></tr>
-          <tr><td class="mono">date_of_next_survey</td><td>Date the next survey is due</td></tr>
-          <tr><td class="mono">date_of_latest_status</td><td>Date the current status took effect</td></tr>
-          <tr><td class="mono">reason_for_status</td><td>Reason given for the latest change, if any</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section id="statuses">
-  <div class="container split">
-    <div>
-      <h2>Reading the status</h2>
-      <p class="section-desc">Five statuses cover every ship. Three mean the ship is in class. <a href="/iacs-class-status-codes.html">All statuses and reason codes</a></p>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
-        <tbody>
-          <tr><td><span class="st st-ok">Delivered</span></td><td>In class since it entered the society, with no suspension or withdrawal since.</td></tr>
-          <tr><td><span class="st st-ok">Reinstated</span></td><td>In class again after a suspension.</td></tr>
-          <tr><td><span class="st st-ok">Reassigned</span></td><td>In class again after a withdrawal or transfer.</td></tr>
-          <tr><td><span class="st st-warn">Suspended</span></td><td>Class temporarily invalid, usually for an overdue survey. Can be reinstated.</td></tr>
-          <tr><td><span class="st st-bad">Withdrawn</span></td><td>The society no longer classes the ship.</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section id="api">
-  <div class="container split">
-    <div>
-      <h2>The API</h2>
-      <p class="section-desc">Send IMO numbers, get one record per ship back as JSON.</p>
-      <ul class="facts">
-        <li><strong>Auth:</strong> an <code>x-api-key</code> header</li>
-        <li><strong>Batch:</strong> up to 100 IMO numbers per request</li>
-        <li><strong>Billing:</strong> each IMO counts as one lookup</li>
-        <li><strong>Unknown IMOs</strong> are left out of the response</li>
+      <div data-reveal>
+        <h2>What a lookup returns</h2>
+        <p class="desc">Every ship in the IACS Vessels in Class list, classed by one of the 12 IACS member societies. IACS publishes the list only as a ZIP of CSV files. We load each Sunday&rsquo;s file and swap it in whole, so you never get a half-updated answer.</p>
+      </div>
+      <ul class="rows" data-reveal data-stagger="30" aria-label="Fields in each record">
+        <li><code>imo</code><span>IMO number</span></li>
+        <li><code>vessel_name</code><span>Ship name as IACS lists it</span></li>
+        <li><code>class</code><span>Society code, e.g. NV for DNV, LRS for Lloyd&rsquo;s Register</span></li>
+        <li><code>status</code><span>Latest IACS class status</span></li>
+        <li><code>date_of_survey</code><span>Date of the last survey</span></li>
+        <li><code>date_of_next_survey</code><span>Date the next survey is due</span></li>
+        <li><code>date_of_latest_status</code><span>Date the current status took effect</span></li>
+        <li><code>reason_for_status</code><span>Reason given for the latest change, if any</span></li>
       </ul>
     </div>
-    <div>
-      <div class="code-block snippets" data-snippets>
-        <div class="code-header">
-          <div class="tabs" role="tablist"></div>
-          <button class="copy-btn" type="button">Copy</button>
-        </div>
-        <pre>curl -X POST \
+    <div id="statuses">
+      <div data-reveal>
+        <h2>Reading the status</h2>
+        <p class="desc">Five statuses cover every ship. Three mean the ship is in class. <a href="/iacs-class-status-codes.html">All statuses and reason codes</a></p>
+      </div>
+      <ul class="rows status-rows" data-reveal data-stagger="40" aria-label="IACS class statuses">
+        <li><span class="st-name st-ok"><span class="sq"></span>Delivered</span><span>In class since it entered the society, with no suspension or withdrawal since.</span></li>
+        <li><span class="st-name st-ok"><span class="sq"></span>Reinstated</span><span>In class again after a suspension.</span></li>
+        <li><span class="st-name st-ok"><span class="sq"></span>Reassigned</span><span>In class again after a withdrawal or transfer.</span></li>
+        <li><span class="st-name st-warn"><span class="sq"></span>Suspended</span><span>Class temporarily invalid, usually for an overdue survey. Can be reinstated.</span></li>
+        <li><span class="st-name st-bad"><span class="sq"></span>Withdrawn</span><span>The society no longer classes the ship.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="api" class="section band-alt">
+  <div class="container api-grid">
+    <div class="api-copy" data-reveal>
+      <h2>One call, one record per ship. <span class="muted">Plain JSON over HTTPS.</span></h2>
+      <ul class="facts">
+        <li><strong>Auth</strong> &middot; an <code>x-api-key</code> header</li>
+        <li><strong>Batch</strong> &middot; up to 100 IMO numbers per request</li>
+        <li><strong>Billing</strong> &middot; each IMO counts as one lookup</li>
+        <li><strong>Unknown IMOs</strong> &middot; left out of the response</li>
+      </ul>
+      <a class="api-more" href="/api/">Full API reference <span class="chev" aria-hidden="true">&rsaquo;</span></a>
+    </div>
+    <div data-reveal>
+      <div class="code-card">
+        <div class="snippets" data-snippets>
+          <div class="code-header">
+            <div class="tabs" role="tablist" aria-label="Language"></div>
+            <button class="copy-btn" type="button"><svg class="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg><svg class="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span class="copy-label">Copy</span></button>
+          </div>
+          <pre>curl -X POST \
   https://api.vesselclassfinder.com/vessels \
   -H "x-api-key: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"imos": [9811000]}'</pre>
-      </div>
-      <div class="code-block">
-        <div class="code-header"><span class="code-title">Response</span></div>
-<pre>[{
-  <span class="key">"imo"</span>: <span class="str">"9811000"</span>,
-  <span class="key">"vessel_name"</span>: <span class="str">"EVER GIVEN"</span>,
-  <span class="key">"class"</span>: <span class="str">"ABS"</span>,
-  <span class="key">"status"</span>: <span class="str">"Delivered"</span>,
-  <span class="key">"date_of_survey"</span>: <span class="str">"12/07/2023"</span>,
-  <span class="key">"date_of_next_survey"</span>: <span class="str">"24/09/2028"</span>,
-  <span class="key">"date_of_latest_status"</span>: <span class="str">"25/10/2018"</span>,
-  <span class="key">"reason_for_status"</span>: <span class="str">""</span>
+        </div>
+        <div class="code-divider">Response</div>
+<pre class="response">[{
+  "imo": "9811000",
+  "vessel_name": "EVER GIVEN",
+  "class": "ABS",
+  "status": "Delivered",
+  "date_of_survey": "12/07/2023",
+  "date_of_next_survey": "24/09/2028",
+  "date_of_latest_status": "25/10/2018",
+  "reason_for_status": ""
 }]</pre>
       </div>
       <p class="snippet-note">Log in and these examples fill in your own API key.</p>
-      <p class="api-more"><a href="/api/">Full API reference</a></p>
     </div>
   </div>
 </section>
 
-<section id="mcp" class="band-dark">
-  <div class="container">
-    <h2>Look it up in Claude</h2>
-    <p class="band-lede">The same data is a remote MCP server. Add it as a connector in Claude, Claude Code, Cursor or another MCP client, then ask in plain words: &ldquo;Is IMO 9321483 in class?&rdquo;</p>
-    <div class="connector">
+<section id="mcp" class="section band-dark">
+  <div class="container mcp-grid">
+    <div data-reveal>
+      <h2>Look it up in Claude. <span class="muted">Ask &ldquo;Is IMO 9321483 in class?&rdquo; and get the record back.</span></h2>
+      <p>The same data as a remote MCP server for Claude, Claude Code, Cursor or any MCP client. Single-ship lookups need no key. Batches of up to 100 use your API key and count against your plan.</p>
+    </div>
+    <div data-reveal>
       <span class="connector-label" id="mcp-url-label">Connector URL</span>
       <div class="connector-row">
         <code id="mcp-url" aria-labelledby="mcp-url-label">https://api.vesselclassfinder.com/mcp</code>
-        <button class="copy-btn" type="button" aria-label="Copy connector URL" onclick="copyText(document.getElementById('mcp-url').textContent, this)">Copy</button>
+        <button class="copy-btn copy-btn--band" type="button" aria-label="Copy connector URL" onclick="vcfCopy(document.getElementById('mcp-url').textContent, this)"><svg class="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg><svg class="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span class="copy-label">Copy</span></button>
       </div>
+      <a href="/mcp.html">Setup steps for each client <span class="chev" aria-hidden="true">&rsaquo;</span></a>
     </div>
-    <p class="band-fine">Single-ship lookups need no key. Batch lookups of up to 100 ships use your API key and count against your plan. <a href="/mcp.html">Setup steps for each client</a></p>
   </div>
 </section>
 
-<section id="pricing">
+<section id="pricing" class="section">
   <div class="container">
-    <h2>Pricing</h2>
-    <p class="section-desc">Pay by card through Stripe. Change or cancel your plan any time from your account.</p>
-    <div class="table-wrap">
-      <table class="pricing">
-        <thead><tr><th>Plan</th><th>Price</th><th>Lookups a month</th><th><span class="sr-only" style="position:absolute;left:-9999px;">Action</span></th></tr></thead>
-        <tbody>
-          <tr>
-            <td class="plan">Free</td>
-            <td class="price">&euro;0</td>
-            <td>100</td>
-            <td><a href="#signup" class="btn btn-secondary">Get a free key</a></td>
-          </tr>
-          <tr>
-            <td class="plan">Starter</td>
-            <td class="price">&euro;49<span> /month</span></td>
-            <td>5,000</td>
-            <td><button type="button" onclick="startCheckout('starter')" class="btn btn-primary">Upgrade to Starter</button></td>
-          </tr>
-          <tr>
-            <td class="plan">Pro</td>
-            <td class="price">&euro;199<span> /month</span></td>
-            <td>50,000</td>
-            <td><button type="button" onclick="startCheckout('pro')" class="btn btn-secondary">Upgrade to Pro</button></td>
-          </tr>
-          <tr>
-            <td class="plan">Enterprise</td>
-            <td class="price">Custom</td>
-            <td>Unlimited</td>
-            <td><a href="mailto:info@wearefabbrik.com?subject=Vessel%20Class%20Finder%20-%20Enterprise" class="btn btn-secondary">Email us</a></td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="section-head" data-reveal>
+      <h2>Pricing</h2>
+      <p class="desc">Pay by card through Stripe. Change or cancel your plan any time from your account.</p>
+    </div>
+    <div class="price-grid" id="price-grid" data-reveal data-stagger="60">
+      <div class="card plan">
+        <p class="plan-name">Free</p>
+        <p class="plan-price"><span class="amt" data-count="0">&euro;0</span></p>
+        <p class="plan-quota">100 lookups a month</p>
+        <a href="#signup" class="btn btn-secondary">Get a free key</a>
+      </div>
+      <div class="card plan featured">
+        <p class="plan-name">Starter</p>
+        <p class="plan-price"><span class="amt" data-count="49">&euro;49</span><span class="per"> /month</span></p>
+        <p class="plan-quota">5,000 lookups a month</p>
+        <button type="button" onclick="startCheckout('starter')" class="btn btn-primary">Upgrade to Starter</button>
+      </div>
+      <div class="card plan">
+        <p class="plan-name">Pro</p>
+        <p class="plan-price"><span class="amt" data-count="199">&euro;199</span><span class="per"> /month</span></p>
+        <p class="plan-quota">50,000 lookups a month</p>
+        <button type="button" onclick="startCheckout('pro')" class="btn btn-secondary">Upgrade to Pro</button>
+      </div>
+      <div class="card plan">
+        <p class="plan-name">Enterprise</p>
+        <p class="plan-price">Custom</p>
+        <p class="plan-quota">Unlimited lookups</p>
+        <a href="mailto:info@wearefabbrik.com?subject=Vessel%20Class%20Finder%20-%20Enterprise" class="btn btn-secondary">Email us</a>
+      </div>
     </div>
     <p class="pricing-note">Every plan gets every field, batches of up to 100 IMO numbers and the weekly refresh. No card needed for Free.</p>
   </div>
 </section>
 
-<section id="faq">
-  <div class="container split">
-    <div>
-      <h2>Questions</h2>
-    </div>
+<section id="faq" class="section band-alt">
+  <div class="container faq-grid">
     <div class="faq">
-      <details open>
-        <summary>Is there an API for IACS vessel classification data?</summary>
-        <p>IACS publishes its <em>Vessels in Class</em> data only as a downloadable ZIP/CSV file, not as an API. Vessel Class Finder scrapes that file weekly and serves it as a JSON REST API: POST a list of IMO numbers to <code>/vessels</code> with an <code>x-api-key</code> header and get each ship's classification society, class status and survey dates back.</p>
-      </details>
-      <details>
-        <summary>How do I check a ship's class status by IMO number?</summary>
-        <p>Register for a free API key, then send <code>POST /vessels</code> with body <code>{"imos": [9811000]}</code>. The response includes the classification society (for example NV for DNV, LRS for Lloyd's Register, NKK for ClassNK, BV, ABS), the class status (Delivered, Reinstated or Reassigned when in class; Suspended; Withdrawn), the last and next survey dates, and the reason for the latest status change.</p>
-      </details>
-      <details>
-        <summary>Which classification societies are covered?</summary>
-        <p>All vessels listed in the IACS Vessels in Class dataset, which covers ships classed by IACS member societies such as ABS, BV, CCS, CRS, DNV, IRS, KR, LR, ClassNK, PRS, RINA and TL.</p>
-      </details>
-      <details>
-        <summary>How often is the data updated?</summary>
-        <p>The dataset is re-downloaded from IACS every Sunday and swapped in atomically, so the API never serves a partial refresh.</p>
-      </details>
-      <details>
-        <summary>How much does the vessel classification API cost?</summary>
-        <p>The free tier includes 100 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime from your account; for Enterprise contact <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p>
-      </details>
-      <details>
-        <summary>Can I check class status from Claude or other AI assistants?</summary>
-        <p>Yes. Vessel Class Finder is also a remote MCP server. Add <code>https://api.vesselclassfinder.com/mcp</code> as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, &ldquo;Is IMO 9321483 in class?&rdquo;. Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. See the <a href="/mcp.html">MCP setup guide</a>.</p>
-      </details>
+      <h2 data-reveal>Questions</h2>
+      <div data-reveal>
+        <details class="qa" open>
+          <summary>Is there an API for IACS vessel classification data?<svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></summary>
+          <div class="qa-body"><div class="qa-inner"><p>IACS publishes its <em>Vessels in Class</em> data only as a downloadable ZIP/CSV file, not as an API. Vessel Class Finder scrapes that file weekly and serves it as a JSON REST API: POST a list of IMO numbers to <code>/vessels</code> with an <code>x-api-key</code> header and get each ship's classification society, class status and survey dates back.</p></div></div>
+        </details>
+        <details class="qa">
+          <summary>How do I check a ship's class status by IMO number?<svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></summary>
+          <div class="qa-body"><div class="qa-inner"><p>Register for a free API key, then send <code>POST /vessels</code> with body <code>{"imos": [9811000]}</code>. The response includes the classification society (for example NV for DNV, LRS for Lloyd's Register, NKK for ClassNK, BV, ABS), the class status (Delivered, Reinstated or Reassigned when in class; Suspended; Withdrawn), the last and next survey dates, and the reason for the latest status change.</p></div></div>
+        </details>
+        <details class="qa">
+          <summary>Which classification societies are covered?<svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></summary>
+          <div class="qa-body"><div class="qa-inner"><p>All vessels listed in the IACS Vessels in Class dataset, which covers ships classed by IACS member societies such as ABS, BV, CCS, CRS, DNV, IRS, KR, LR, ClassNK, PRS, RINA and TL.</p></div></div>
+        </details>
+        <details class="qa">
+          <summary>How often is the data updated?<svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></summary>
+          <div class="qa-body"><div class="qa-inner"><p>The dataset is re-downloaded from IACS every Sunday and swapped in atomically, so the API never serves a partial refresh.</p></div></div>
+        </details>
+        <details class="qa">
+          <summary>How much does the vessel classification API cost?<svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></summary>
+          <div class="qa-body"><div class="qa-inner"><p>The free tier includes 100 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime from your account; for Enterprise contact <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p></div></div>
+        </details>
+        <details class="qa">
+          <summary>Can I check class status from Claude or other AI assistants?<svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></summary>
+          <div class="qa-body"><div class="qa-inner"><p>Yes. Vessel Class Finder is also a remote MCP server. Add <code>https://api.vesselclassfinder.com/mcp</code> as a connector in Claude (or Claude Code, Cursor and other MCP clients) and ask, for example, &ldquo;Is IMO 9321483 in class?&rdquo;. Single-ship lookups are free with no key; batch lookups of up to 100 ships use your API key and count against your plan. See the <a href="/mcp.html">MCP setup guide</a>.</p></div></div>
+        </details>
+      </div>
+    </div>
+
+    <div id="signup" data-reveal>
+      <div class="signup-card" id="signup-card">
+        <h2 id="signup-heading">Get your free API key</h2>
+        <p class="desc">100 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.</p>
+        <label for="signup-email">Email</label>
+        <input type="email" id="signup-email" autocomplete="email">
+        <label for="signup-password">Password <span class="hint">(at least 6 characters)</span></label>
+        <input type="password" id="signup-password" autocomplete="current-password">
+        <input type="text" id="signup-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" placeholder="Leave this field empty">
+        <button class="btn btn-primary" id="signup-btn" onclick="handleSignup()">Create account <span class="chev" aria-hidden="true">&rsaquo;</span></button>
+        <button class="btn btn-secondary" id="login-btn" onclick="handleLogin()" style="display:none;width:100%;margin-top:8px;">I've verified — Log in &amp; get API key</button>
+        <p class="form-fine"><span id="mode-switch">Already have an account? <a href="#" onclick="showLogin(event)">Log in</a></span> · By signing up you agree to our <a href="/terms.html">Terms of Service &amp; Privacy Policy</a>.</p>
+        <div id="form-message" class="form-message"></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section id="signup">
-  <div class="container split">
-    <div>
-      <h2 id="signup-heading">Get your free API key</h2>
-      <p class="section-desc">100 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.</p>
-    </div>
-    <div class="signup-form">
-      <label for="signup-email">Email</label>
-      <input type="email" id="signup-email" autocomplete="email">
-      <label for="signup-password">Password <span style="font-weight:400;color:var(--ink-3);">(at least 6 characters)</span></label>
-      <input type="password" id="signup-password" autocomplete="current-password">
-      <input type="text" id="signup-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" placeholder="Leave this field empty">
-      <button class="btn btn-primary" id="signup-btn" onclick="handleSignup()">Create account</button>
-      <button class="btn btn-secondary" id="login-btn" onclick="handleLogin()" style="display:none;width:100%;margin-top:8px;">I've verified — Log in &amp; get API key</button>
-      <p class="form-fine"><span id="mode-switch">Already have an account? <a href="#" onclick="showLogin(event)">Log in</a></span> · By signing up you agree to our <a href="/terms.html">Terms of Service &amp; Privacy Policy</a>.</p>
-
-      <div id="form-message" class="form-message"></div>
-    </div>
-  </div>
-</section>
-
-<section id="account" hidden>
+<section id="account" class="section" hidden>
   <div class="container">
-    <h2>Your account</h2>
-    <p class="section-desc">Copy one of the examples below. Your API key is already filled in.</p>
+    <div class="section-head">
+      <h2>Your account</h2>
+      <p class="desc">Copy one of the examples below. Your API key is already filled in.</p>
+    </div>
     <div id="account-message" class="form-message" style="margin:0 0 20px;"></div>
 
     <div class="account-card">
@@ -666,7 +700,7 @@
         <h3>API key</h3>
         <div class="key-row">
           <div class="api-key-display" id="account-key"></div>
-          <button class="copy-btn" type="button" id="copy-key">Copy</button>
+          <button class="copy-btn copy-btn--light" type="button" id="copy-key"><svg class="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg><svg class="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span class="copy-label">Copy</span></button>
         </div>
       </div>
       <div>
@@ -677,12 +711,14 @@
       <div class="plan-actions" id="plan-actions"></div>
     </div>
 
-    <div class="code-block snippets" data-snippets>
-      <div class="code-header">
-        <div class="tabs" role="tablist"></div>
-        <button class="copy-btn" type="button">Copy</button>
+    <div class="code-card">
+      <div class="snippets" data-snippets>
+        <div class="code-header">
+          <div class="tabs" role="tablist" aria-label="Language"></div>
+          <button class="copy-btn" type="button"><svg class="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"/></svg><svg class="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 8.5l3 3 7-7"/></svg><span class="copy-label">Copy</span></button>
+        </div>
+        <pre></pre>
       </div>
-      <pre></pre>
     </div>
     <p class="account-footer">Keep your key secret: anyone with it can use your quota. <a href="#" onclick="logout(event)">Log out</a></p>
   </div>
@@ -738,9 +774,24 @@ function VESSEL_CLASS(imo) {
 }`
 };
 
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// The Copy button component lives in /motion.js (check icon and "Copied" for 1.5s).
 function copyText(text, btn) {
-  const done = () => { const t = btn.textContent; btn.textContent = "Copied"; setTimeout(() => { btn.textContent = t; }, 1500); };
-  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => {});
+  if (window.vcfCopy) window.vcfCopy(text, btn);
+  else if (navigator.clipboard) navigator.clipboard.writeText(text);
+}
+
+// Tabs are built once per box; switching slides the indicator and cross-fades the code.
+function moveIndicator(box, animate) {
+  const ind = box.querySelector(".tab-ind");
+  const btn = box.querySelector('.tabs button[aria-selected="true"]');
+  if (!ind || !btn) return;
+  ind.classList.toggle("no-anim", !animate);
+  ind.style.height = btn.offsetHeight + "px";
+  ind.style.transform = "translate(" + btn.offsetLeft + "px, " + btn.offsetTop + "px) scaleX(" + (btn.offsetWidth / 100) + ")";
 }
 
 function renderSnippets() {
@@ -749,29 +800,58 @@ function renderSnippets() {
     const tabs = box.querySelector(".tabs");
     const pre = box.querySelector("pre");
     const active = box.dataset.active || "curl";
-    tabs.innerHTML = "";
-    Object.keys(SNIPPETS).forEach((name) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.setAttribute("role", "tab");
-      b.textContent = name;
-      b.setAttribute("aria-selected", String(name === active));
-      b.onclick = () => { box.dataset.active = name; renderSnippets(); };
-      tabs.appendChild(b);
-    });
+    if (!tabs.dataset.built) {
+      tabs.dataset.built = "1";
+      tabs.innerHTML = '<span class="tab-ind no-anim" aria-hidden="true"></span>';
+      Object.keys(SNIPPETS).forEach((name) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("role", "tab");
+        b.textContent = name;
+        b.onclick = () => selectSnippet(box, name);
+        tabs.appendChild(b);
+      });
+      box.querySelector(".copy-btn").onclick = (e) => {
+        copyText(pre.textContent, e.currentTarget);
+        window.vcfTrack("code_copied", { language: box.dataset.active || "curl", logged_in: Boolean(apiKey) });
+      };
+    }
+    tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.textContent === active)));
     pre.textContent = SNIPPETS[active](key);
-    box.querySelector(".copy-btn").onclick = (e) => {
-      copyText(pre.textContent, e.currentTarget);
-      window.vcfTrack("code_copied", { language: active, logged_in: Boolean(apiKey) });
-    };
+    moveIndicator(box, false);
   });
 }
 
+async function selectSnippet(box, name) {
+  if ((box.dataset.active || "curl") === name) return;
+  box.dataset.active = name;
+  box.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.textContent === name)));
+  moveIndicator(box, true);
+  const pre = box.querySelector("pre");
+  if (!reduceMotion.matches) { pre.classList.add("is-out"); await wait(120); }
+  pre.textContent = SNIPPETS[name](apiKey || "YOUR_API_KEY");
+  pre.classList.remove("is-out");
+}
+window.addEventListener("resize", () => document.querySelectorAll("[data-snippets]").forEach((box) => moveIndicator(box, false)));
+
 // ---------- Live demo ----------
 let demoSource = "typed";
-function demoExample(imo) {
-  document.getElementById("demo-imo").value = imo;
+let typing = false;
+const IN_CLASS = ["Delivered", "Reinstated", "Reassigned"];
+
+// Example links type the IMO in quickly, then look it up.
+async function demoExample(imo) {
+  if (typing) return;
+  const input = document.getElementById("demo-imo");
   demoSource = "example";
+  if (reduceMotion.matches) {
+    input.value = imo;
+  } else {
+    typing = true;
+    input.value = "";
+    for (const digit of imo) { input.value += digit; await wait(30); }
+    typing = false;
+  }
   document.querySelector("form.demo").requestSubmit();
 }
 
@@ -784,44 +864,87 @@ function demoFromLink() {
   document.querySelector("form.demo").requestSubmit();
 }
 
+function demoMessage(html) {
+  const msg = document.getElementById("demo-msg");
+  msg.classList.remove("is-on");
+  msg.innerHTML = html;
+  if (html) { void msg.offsetWidth; msg.classList.add("is-on"); }
+}
+
+function pillFor(status) {
+  const cls = IN_CLASS.includes(status) ? "pill-ok" : status === "Suspended" ? "pill-warn" : status === "Withdrawn" ? "pill-bad" : "";
+  const label = IN_CLASS.includes(status) ? "In class" : status || "No status";
+  return '<span class="pill ' + cls + '"><span class="dot"></span>' + escapeHtml(label) + "</span>";
+}
+
+function recordHtml(data) {
+  const rows = [
+    ["Class society", data.class, "class"],
+    ["Status", data.status, "status"],
+    ["Last survey", data.date_of_survey, "date_of_survey"],
+    ["Next survey", data.date_of_next_survey, "date_of_next_survey"],
+    ["Status since", data.date_of_latest_status, "date_of_latest_status"],
+    ["Reason", data.reason_for_status, "reason_for_status"]
+  ].filter((r) => r[1]);
+  return '<div class="record-head"><div><div class="name">' + escapeHtml(data.vessel_name) + '</div><div class="imo">IMO ' + escapeHtml(data.imo) + "</div></div>" + pillFor(data.status) + "</div>" +
+    '<dl class="rec-rows">' + rows.map((r, i) => '<div class="rec-row" style="--r:' + i + '"><dt>' + r[0] + "</dt><dd>" + escapeHtml(r[1]) + '</dd><dd class="key">' + r[2] + "</dd></div>").join("") + "</dl>" +
+    '<p class="record-foot">Live from the IACS list. Checking a whole fleet? <a href="#signup">Get a free API key</a> and look up 100 ships per request.</p>';
+}
+
+function emptyHtml(imo) {
+  return '<div class="record-empty"><p class="empty-title">No IACS record for IMO ' + escapeHtml(imo) + "</p>" +
+    "<p>The ship may be classed by a society outside IACS, be unclassed, or the IMO number may be wrong. " +
+    'You can search the <a href="https://iacs.org.uk/membership/vessels-in-class/" target="_blank" rel="noopener">IACS Vessels in Class list</a> directly.</p>' +
+    '<p>Or try <button type="button" class="linklike" onclick="demoExample(\'9811000\')">Ever Given</button>.</p></div>';
+}
+
+// Old content fades out, the new record's rows come in top to bottom.
+async function showInCard(html) {
+  const card = document.getElementById("record");
+  const body = document.getElementById("record-body");
+  if (!reduceMotion.matches) { body.classList.add("is-out"); await wait(150); }
+  card.classList.remove("is-intro");
+  card.classList.add("rows-in");
+  body.innerHTML = html;
+  body.classList.remove("is-out");
+  const r = card.getBoundingClientRect();
+  if (r.top > window.innerHeight || r.bottom < 0) card.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
+}
+
 async function runDemo(e) {
   e.preventDefault();
   const source = demoSource;
   demoSource = "typed";
   const imo = document.getElementById("demo-imo").value.trim();
-  const out = document.getElementById("demo-result");
   const btn = document.getElementById("demo-btn");
-  out.hidden = false;
-  if (!/^\d{7}$/.test(imo)) { out.innerHTML = '<p class="error">IMO numbers have 7 digits.</p>'; return; }
-
+  const row = document.querySelector(".demo-row");
+  if (btn.classList.contains("is-loading")) return;
+  if (!/^\d{7}$/.test(imo)) {
+    demoMessage("IMO numbers have 7 digits.");
+    if (!reduceMotion.matches) {
+      row.classList.remove("is-shake"); void row.offsetWidth; row.classList.add("is-shake");
+      row.addEventListener("animationend", () => row.classList.remove("is-shake"), { once: true });
+    }
+    return;
+  }
+  demoMessage("");
   btn.disabled = true;
-  btn.textContent = "Looking up...";
+  btn.classList.add("is-loading");
+  document.getElementById("demo-status").textContent = "Looking up";
   try {
     const res = await fetch(API + "/demo/" + imo);
     const data = await res.json();
     window.vcfTrack("demo_lookup", { result: res.ok ? "found" : res.status === 404 ? "not_found" : res.status === 429 ? "rate_limited" : "error", source });
-    if (!res.ok) {
-      out.innerHTML = '<p class="error">' + escapeHtml(data.error || "Lookup failed.") + "</p>" +
-        (res.status === 404 ? '<p class="note">We cover the 12 IACS societies\' public dataset. The ship may be classed by a non-IACS society, unclassed, or the IMO number may be wrong. Try <a href="#" onclick="demoExample(\'9811000\'); return false;">Ever Given (9811000)</a>.</p>' : "") +
-        (res.status === 429 ? '<p class="note"><a href="#signup">Get a free API key</a> for 100 lookups a month.</p>' : "");
-      return;
-    }
-    const rows = [
-      ["Class society", data.class],
-      ["Status", data.status],
-      ["Last survey", data.date_of_survey],
-      ["Next survey", data.date_of_next_survey],
-      ["Status changed", data.date_of_latest_status],
-      ["Reason", data.reason_for_status]
-    ].filter(([, v]) => v);
-    out.innerHTML = "<h3>" + escapeHtml(data.vessel_name) + " &middot; IMO " + escapeHtml(data.imo) + "</h3><dl>" +
-      rows.map(([k, v]) => "<dt>" + k + "</dt><dd>" + escapeHtml(v) + "</dd>").join("") + "</dl>" +
-      '<p class="note">Need this for a whole fleet? <a href="#signup">Get a free API key</a> and look up 100 ships per request.</p>';
+    if (res.ok) await showInCard(recordHtml(data));
+    else if (res.status === 404) await showInCard(emptyHtml(imo));
+    else if (res.status === 429) demoMessage('Demo limit reached. <a href="#signup">Get a free API key</a> for 100 lookups a month.');
+    else demoMessage(escapeHtml(data.error || "Lookup failed."));
   } catch (err) {
-    out.innerHTML = '<p class="error">Network error. Please try again.</p>';
+    demoMessage("Network error. Please try again.");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Look up";
+    btn.classList.remove("is-loading");
+    document.getElementById("demo-status").textContent = "";
   }
 }
 
@@ -864,7 +987,7 @@ async function loadUsage() {
     const unlimited = u.limit === "unlimited";
     const pct = unlimited ? 0 : Math.min(100, Math.round((u.used / u.limit) * 100));
     const fill = document.getElementById("usage-fill");
-    fill.style.width = pct + "%";
+    fill.style.transform = "scaleX(" + pct / 100 + ")";
     fill.className = pct >= 100 ? "full" : pct >= 80 ? "warn" : "";
     document.getElementById("usage-text").innerHTML =
       "<strong>" + u.used.toLocaleString() + "</strong> of " + (unlimited ? "unlimited" : u.limit.toLocaleString()) +
@@ -1125,6 +1248,66 @@ renderSnippets();
 if (apiKey) showAccount();
 handleCheckoutReturn();
 demoFromLink();
+document.getElementById("nav-account").addEventListener("click", navAccount);
+if (location.hash === "#login" && !apiKey) { showLogin(); document.getElementById("signup").scrollIntoView(); }
+
+// ---------- Signup: arriving from a "Get a free key" link focuses the form once ----------
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href="#signup"], a[href="/#signup"]');
+  if (!a || apiKey) return;
+  const card = document.getElementById("signup-card");
+  const done = () => {
+    document.getElementById("signup-email").focus({ preventScroll: true });
+    card.classList.remove("is-flash"); void card.offsetWidth; card.classList.add("is-flash");
+    card.addEventListener("animationend", () => card.classList.remove("is-flash"), { once: true });
+  };
+  if (reduceMotion.matches || !("onscrollend" in window)) { setTimeout(done, reduceMotion.matches ? 0 : 500); return; }
+  let fired = false;
+  const once = () => { if (!fired) { fired = true; done(); } };
+  window.addEventListener("scrollend", once, { once: true });
+  setTimeout(once, 900);
+});
+
+// ---------- FAQ: native <details>, with the answer's height eased open and closed ----------
+document.querySelectorAll("details.qa").forEach((d) => {
+  if (d.open) d.classList.add("is-open");
+  const body = d.querySelector(".qa-body");
+  d.querySelector("summary").addEventListener("click", async (e) => {
+    e.preventDefault();
+    if (!d.open) {
+      d.open = true;
+      if (!reduceMotion.matches) await nextFrame();
+      d.classList.add("is-open");
+    } else {
+      d.classList.remove("is-open");
+      if (reduceMotion.matches) { d.open = false; return; }
+      let closed = false;
+      const close = () => { if (!closed && !d.classList.contains("is-open")) { closed = true; d.open = false; } };
+      body.addEventListener("transitionend", close, { once: true });
+      setTimeout(close, 300);
+    }
+  });
+  // Opened another way (find in page): keep the class in step.
+  d.addEventListener("toggle", () => { if (d.open) d.classList.add("is-open"); });
+});
+
+// ---------- Pricing: prices count up once when the cards come into view ----------
+document.getElementById("price-grid").addEventListener("vcf:reveal", () => {
+  if (reduceMotion.matches) return;
+  document.querySelectorAll("#price-grid .amt[data-count]").forEach((el) => {
+    const end = Number(el.dataset.count);
+    if (!end) return;
+    el.style.minWidth = el.offsetWidth + "px";
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / 500);
+      el.textContent = "\u20ac" + Math.round(end * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    el.textContent = "\u20ac0";
+    requestAnimationFrame(tick);
+  });
+}, { once: true });
 </script>
 
 <footer>

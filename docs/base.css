@@ -20,7 +20,7 @@
   --rule: #e5edf5;
   --field: #bac8da;
   --accent: #0b5f73;
-  --accent-hover: #084a5a;
+  --accent-hover: #063a47;
   --accent-tint: #e4f1f4;
   --accent-ring: rgba(11, 95, 115, 0.22);
   --ok: #006f3a; --ok-dot: #00b261; --ok-bg: #e6f8ec;
@@ -96,11 +96,12 @@ a:hover { color: var(--accent-hover); }
 .site-nav li { margin: 0; }
 .site-nav ul a, .nav-login {
   font-size: 15px; font-weight: 400; color: var(--ink-2); text-decoration: none; white-space: nowrap;
-  transition: color var(--dur-fast) ease-out;
+  padding: 6px 10px; margin: -6px -10px; border-radius: var(--radius-sm);
+  transition: color var(--dur-fast) ease-out, background-color var(--dur-fast) ease-out;
 }
-.site-nav ul a:hover, .nav-login:hover { color: var(--accent); }
+.site-nav ul a:hover, .nav-login:hover { color: var(--accent); background: var(--accent-tint); }
 .nav-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.nav-login { font-size: 14px; padding: 10px 8px; }
+.nav-login { font-size: 14px; padding: 10px 10px; margin: 0; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -115,7 +116,7 @@ a:hover { color: var(--accent-hover); }
 .btn-primary { background: var(--accent); color: #fff; }
 .btn-primary:hover { background: var(--accent-hover); color: #fff; }
 .btn-secondary { background: #fff; color: var(--accent); border-color: var(--field); }
-.btn-secondary:hover { color: var(--accent-hover); border-color: var(--accent); }
+.btn-secondary:hover { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-tint); }
 .btn-sm { min-height: 38px; font-size: 14px; padding: 0 16px; }
 .chev { display: inline-block; transition: transform var(--dur-fast) ease-out; }
 .btn:hover .chev, a:hover > .chev { transform: translateX(2px); }
@@ -136,7 +137,7 @@ a:hover { color: var(--accent-hover); }
 .copy-btn.is-copied .i-check { display: block; animation: vcf-pop var(--dur-fast) var(--ease-out); }
 .copy-btn.is-copied { color: #b6f2c7; border-color: #2f6b4a; }
 .copy-btn--light { color: var(--accent); border-color: var(--field); background: #fff; }
-.copy-btn--light:hover { color: var(--accent-hover); border-color: var(--accent); }
+.copy-btn--light:hover { color: var(--accent-hover); border-color: var(--accent); background: var(--accent-tint); }
 .copy-btn--light.is-copied { color: var(--ok); border-color: #8fd3aa; }
 
 @keyframes vcf-pop { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }

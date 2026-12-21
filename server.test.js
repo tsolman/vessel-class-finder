@@ -71,7 +71,7 @@ process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
 process.env.STRIPE_PRICE_STARTER = "price_starter";
 process.env.STRIPE_PRICE_PRO = "price_pro";
 
-const { app, pruneOldUsage, requestLog } = await import("./server.js");
+const { app, pruneOldUsage, requestLog, sendActivationNudges } = await import("./server.js");
 import request from "supertest";
 import bcrypt from "bcryptjs";
 
@@ -287,6 +287,7 @@ describe("GET /verify", () => {
     expect(res.text).toMatch(/verified/i);
     const updateSql = mockQuery.mock.calls[1][0];
     expect(updateSql).toMatch(/verified = TRUE/);
+    expect(updateSql).toMatch(/verified_at = NOW\(\)/);
   });
 
   it("should reject a missing token", async () => {
@@ -738,6 +739,44 @@ describe("pruneOldUsage", () => {
   it("never throws when the database errors", async () => {
     mockQuery.mockRejectedValueOnce(new Error("db down"));
     await expect(pruneOldUsage()).resolves.toBeUndefined();
+  });
+});
+
+describe("activation nudge", () => {
+  it("claims verified users with no lookups in the 24h–7d window, then emails each once", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: "u1", email: "a@ship.co" }, { id: "u2", email: "b@ship.co" }] });
+
+    await sendActivationNudges();
+
+    const sql = mockQuery.mock.calls[0][0];
+    expect(sql).toMatch(/SET activation_nudged_at = NOW\(\)/);
+    expect(sql).toMatch(/activation_nudged_at IS NULL/);
+    expect(sql).toMatch(/verified_at < now\(\) - interval '24 hours'/);
+    expect(sql).toMatch(/verified_at > now\(\) - interval '7 days'/);
+    expect(sql).toMatch(/NOT EXISTS \(SELECT 1 FROM api_usage/);
+    expect(mockSendEmail).toHaveBeenCalledTimes(2);
+    expect(mockSendEmail.mock.calls[0][0].to).toBe("a@ship.co");
+    expect(mockSendEmail.mock.calls[0][0].html).toMatch(/#login/);
+    expect(mockCapture).toHaveBeenCalledWith(expect.objectContaining({ distinctId: "u1", event: "activation_nudge_sent" }));
+  });
+
+  it("sends nothing when no one qualifies", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+    await sendActivationNudges();
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  it("keeps going when one email fails", async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: "u1", email: "a@ship.co" }, { id: "u2", email: "b@ship.co" }] });
+    mockSendEmail.mockRejectedValueOnce(new Error("bounce"));
+    await expect(sendActivationNudges()).resolves.toBeUndefined();
+    expect(mockSendEmail).toHaveBeenCalledTimes(2);
+  });
+
+  it("never throws when the database errors", async () => {
+    mockQuery.mockRejectedValueOnce(new Error("db down"));
+    await expect(sendActivationNudges()).resolves.toBeUndefined();
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });
 

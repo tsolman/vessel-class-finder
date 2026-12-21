@@ -350,6 +350,8 @@
     .usage-text { font-size: 15px; color: var(--ink-3); }
     .usage-text strong { color: var(--ink); font-weight: 500; }
     .plan-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .test-run { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 24px; }
+    .test-run .btn { padding: 8px 16px; font-size: 14px; }
     .account-footer { margin-top: 16px; font-size: 14px; color: var(--ink-3); }
 
     /* ---------- Footer ---------- */
@@ -719,6 +721,11 @@
         </div>
         <pre></pre>
       </div>
+      <div class="code-divider test-run">
+        <button type="button" class="btn btn-primary" id="run-test" onclick="runTestLookup()">Run a test lookup</button>
+        <span>Looks up IMO 9811000 with your key. Uses 1 of your free lookups.</span>
+      </div>
+      <pre class="response" id="test-result" hidden></pre>
     </div>
     <p class="account-footer">Keep your key secret: anyone with it can use your quota. <a href="#" onclick="logout(event)">Log out</a></p>
   </div>
@@ -973,6 +980,30 @@ function showAccount() {
   };
   renderSnippets();
   loadUsage();
+}
+
+// One click to a first real API call with the user's own key: the step most signups never take.
+async function runTestLookup() {
+  const btn = document.getElementById("run-test");
+  const out = document.getElementById("test-result");
+  btn.disabled = true;
+  btn.textContent = "Running…";
+  try {
+    const res = await fetch(API + "/vessels", {
+      method: "POST",
+      headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ imos: [9811000] }),
+    });
+    const body = await res.json().catch(() => ({}));
+    out.textContent = (res.ok ? "" : "HTTP " + res.status + "\n") + JSON.stringify(body, null, 2);
+    window.vcfTrack("test_lookup_run", { status: res.status });
+    if (res.ok) loadUsage();
+  } catch (e) {
+    out.textContent = "Couldn't reach the API right now. Please try again in a moment.";
+  }
+  out.hidden = false;
+  btn.disabled = false;
+  btn.textContent = "Run it again";
 }
 
 function accountMessage(type, html) {

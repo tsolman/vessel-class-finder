@@ -116,6 +116,13 @@ async function runMigrations() {
         // no pending token, so mark them verified and don't lock them out. New signups
         // get a token on insert and stay unverified until they click the link.
         await pool.query("UPDATE users SET verified = TRUE WHERE verification_token IS NULL AND verified = FALSE");
+        // verified_at dates the verification (it drives the activation nudge); older rows
+        // stay NULL so the nudge never reaches people who verified before it existed.
+        await pool.query(`
+            ALTER TABLE users
+                ADD COLUMN IF NOT EXISTS verified_at TIMESTAMPTZ,
+                ADD COLUMN IF NOT EXISTS activation_nudged_at TIMESTAMPTZ
+        `);
         console.log("✅ Verification migration applied");
     } catch (e) {
         console.error("⚠️  Verification migration failed (continuing):", e.message);
@@ -446,7 +453,7 @@ app.get("/verify", async (req, res) => {
         }
 
         await pool.query(
-            "UPDATE users SET verified = TRUE, verification_token = NULL WHERE id = $1",
+            "UPDATE users SET verified = TRUE, verification_token = NULL, verified_at = NOW() WHERE id = $1",
             [user.id]
         );
         track(user.id, "email_verified");
@@ -669,6 +676,59 @@ async function sendUsageAlert(userId, month, level, { plan, limit }) {
         });
     } catch (e) {
         console.error("Usage alert failed:", e.message);
+    }
+}
+
+// 📌 Activation nudge — one email to people who verified 24h–7d ago and still haven't
+// made a lookup. The UPDATE claims each user before sending, so an email goes out at
+// most once even if two instances run the job; a failed send is not retried.
+const NUDGE_INTERVAL_MS = 60 * 60 * 1000;
+
+async function sendActivationNudges() {
+    if (!resend) return;
+    let claimed;
+    try {
+        claimed = await pool.query(
+            `UPDATE users u SET activation_nudged_at = NOW()
+             WHERE u.verified = TRUE AND u.activation_nudged_at IS NULL
+               AND u.verified_at < now() - interval '24 hours'
+               AND u.verified_at > now() - interval '7 days'
+               AND NOT EXISTS (SELECT 1 FROM api_usage a WHERE a.user_id = u.id AND a.request_count > 0)
+             RETURNING u.id, u.email`
+        );
+    } catch (e) {
+        console.error("⚠️  Activation nudge query failed (continuing):", e.message);
+        return;
+    }
+    for (const user of claimed?.rows || []) {
+        try {
+            await resend.emails.send({
+                from: EMAIL_FROM,
+                replyTo: EMAIL_REPLY_TO,
+                to: user.email,
+                subject: "Your first vessel lookup takes 30 seconds",
+                html: emailShell(`
+            <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#0f172a;">Your API key is waiting</h1>
+            <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#475569;">
+              You confirmed your account but haven't looked up a vessel yet. Log in, press <strong>Run a test lookup</strong>, and you'll see a ship's class society, status and next survey date straight away. You get 100 free lookups a month.
+            </p>
+            <a href="${SITE_URL}/#login" style="display:inline-block;background:#3b82f6;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;margin:0 0 24px;">Log in &amp; try it →</a>
+            <p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#475569;">Or from a terminal, with the key from your account page:</p>
+            <pre style="margin:0 0 24px;padding:14px 16px;background:#0f172a;color:#e2e8f0;border-radius:6px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;">curl -X POST https://api.vesselclassfinder.com/vessels \
+  -H "x-api-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"imos": [9811000]}'</pre>
+            <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#475569;">
+              Prefer a spreadsheet or an AI assistant? There's a <a href="${SITE_URL}/#api" style="color:#3b82f6;text-decoration:none;">Google Sheets formula</a> and an <a href="${SITE_URL}/mcp.html" style="color:#3b82f6;text-decoration:none;">MCP server for Claude and ChatGPT</a>.
+            </p>
+            <p style="margin:0;font-size:15px;line-height:1.6;color:#475569;">
+              What are you trying to build? Just reply to this email. I read every reply and can help you get set up.<br>Konstantinos
+            </p>`)
+            });
+            track(user.id, "activation_nudge_sent");
+        } catch (e) {
+            console.error("Activation nudge failed:", e.message);
+        }
     }
 }
 
@@ -1122,7 +1182,7 @@ app.get("/demo/:imo", demoLimiter, async (req, res) => {
     }
 });
 
-export { app, pool, pruneOldUsage, requestLog };
+export { app, pool, pruneOldUsage, requestLog, sendActivationNudges };
 
 // 📌 Start Server
 const PORT = process.env.PORT || 3000;
@@ -1136,5 +1196,7 @@ if (process.env.NODE_ENV !== "test") {
         });
         pruneOldUsage();
         setInterval(pruneOldUsage, 24 * 60 * 60 * 1000).unref();
+        sendActivationNudges();
+        setInterval(sendActivationNudges, NUDGE_INTERVAL_MS).unref();
     });
 }

@@ -1,6 +1,6 @@
 // PostHog product analytics, loaded only when a project key is set.
-// Cookieless: persistence is in memory, so nothing is stored in the browser and no
-// consent banner is needed. No autocapture or session recording; only page views and
+// Cookieless: persistence is in memory, so nothing is stored in the browser and it
+// runs without consent (Google Analytics does need it: see consent.js). No autocapture or session recording; only page views and
 // the named events the site sends through vcfTrack().
 (function () {
   const POSTHOG_KEY = "phc_ojRBGzT2B3SGBZiTDrubvEMSHDREZ9KRbM4AWHsnLmre";

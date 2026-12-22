@@ -80,6 +80,7 @@ function page({ urlPath, title, description, h1, breadcrumb, body, jsonld = [], 
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="/consent.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${esc(title)}</title>
@@ -116,7 +117,7 @@ ${body}
 <footer>
   <div>
     <p><a href="/class-societies/">Classification societies</a> &middot; <a href="/iacs-class-status-codes.html">IACS status codes</a> &middot; <a href="/blog/">Guides</a> &middot; <a href="/mcp.html">MCP server for Claude</a> &middot; ${useCases.map((u) => `<a href="/use-cases/${u.slug}.html">${esc(u.h1)}</a>`).join(" &middot; ")}</p>
-    <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a> &middot; <a href="/terms.html">Terms &amp; Privacy</a></p>
+    <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a> &middot; <a href="/terms.html">Terms &amp; Privacy</a> &middot; <a href="/terms.html#cookies" data-cookie-settings>Cookie settings</a></p>
   </div>
 </footer>
 

@@ -2,6 +2,7 @@
 <!-- Built from scripts/seo/static/terms.html by scripts/seo/build.mjs. Edit that file, not this copy. -->
 <html lang="en">
 <head>
+  <script src="/consent.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Terms of Service & Privacy Policy — Vessel Class Finder</title>
@@ -131,6 +132,7 @@
     <li><strong>Neon</strong> hosts the PostgreSQL database that stores your account and usage data, in the EU (Frankfurt, Germany).</li>
     <li><strong>Resend</strong> sends account emails (such as email verification and usage-limit notices) to the address you register with.</li>
     <li><strong>PostHog</strong> (EU-hosted, Frankfurt) provides product analytics: which pages are viewed and which features are used (for example demo lookups, sign-ups, API lookups and plan changes). Events are linked to your account ID, never your email address, and we don't send IP-based location data.</li>
+    <li><strong>Google Analytics</strong> (Google Ireland Limited) measures website use, only if you accept its cookies. See <a href="#cookies">Cookies and Analytics</a>.</li>
     <li><strong>Stripe</strong> processes payments for paid plans. Your card details go directly to Stripe and never reach our servers; we store only your Stripe customer and subscription IDs.</li>
     <li><strong>Telegram</strong> delivers internal notifications to our team when a new account is created. These include the email address you registered with.</li>
   </ul>
@@ -138,9 +140,16 @@
   <h3>Server logs</h3>
   <p>Our hosting provider (Railway) collects standard server logs including IP addresses, request timestamps, and HTTP metadata. These are used for debugging and abuse prevention.</p>
 
+  <h2 id="cookies">Cookies and Analytics</h2>
+  <p>We use two analytics tools on our website:</p>
+  <ul>
+    <li><strong>PostHog</strong> runs without cookies or browser storage, has no automatic click tracking or session recording, and is never used for advertising.</li>
+    <li><strong>Google Analytics</strong> loads only if you accept it in our cookie banner. It then sets cookies (<code>_ga</code> and <code>_ga_*</code>, which last up to two years) and collects the pages you view, scrolling, file downloads, clicks on links to other sites, form and video interactions, your approximate location, and your browser and device type. It may also detect contact details you type into our forms, such as your email address, and send them to Google in hashed form. Google may process this data outside the EU, including in the United States.</li>
+  </ul>
+  <p>If you decline, nothing is loaded from Google and the site works the same. We remember your choice in your browser's local storage. You can change it at any time: <a href="/terms.html#cookies" data-cookie-settings>open cookie settings</a>. Declining after you accepted stops Google Analytics and deletes its cookies.</p>
+
   <h2>What We Do Not Collect</h2>
   <ul>
-    <li>We do not use cookies. Our analytics (PostHog) runs without cookies or browser storage, has no automatic click tracking or session recording, and is never used for advertising.</li>
     <li>We do not collect or store card details; payments are handled entirely by Stripe.</li>
     <li>While you are logged in on our website, your API key and account ID are kept in your browser's session storage so the account page works. They are cleared when you log out or close the tab.</li>
   </ul>
@@ -167,6 +176,7 @@
     <li>Request correction or deletion of your data.</li>
     <li>Export your data in a portable format.</li>
     <li>Object to processing of your data.</li>
+    <li>Withdraw your consent to Google Analytics at any time, through the cookie settings link at the bottom of every page.</li>
   </ul>
   <p>To exercise these rights, email <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p>
 
@@ -177,7 +187,7 @@
 
 <footer>
   <div>
-    <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a></p>
+    <p>Built by <a href="https://wearefabbrik.com" target="_blank" rel="noopener">WeAreFabbrik</a> &middot; <a href="https://github.com/tsolman/vessel-class-finder" target="_blank">GitHub</a> &middot; <a href="/terms.html#cookies" data-cookie-settings>Cookie settings</a></p>
   </div>
 </footer>
 

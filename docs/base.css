@@ -162,6 +162,17 @@ a:hover { color: var(--accent-hover); }
   .nav-login { padding: 10px 6px; }
   .site-nav .btn-sm { padding: 0 12px; }
 }
+/* ---------- Cookie choice (consent.js) ---------- */
+.cookie-banner {
+  position: fixed; z-index: 30; left: 16px; bottom: 16px;
+  width: 400px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 20px;
+  background: var(--bg); border: 1px solid var(--rule); border-radius: var(--radius); box-shadow: var(--shadow-lg);
+}
+.cookie-banner p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.cookie-actions { display: flex; gap: 8px; }
+.cookie-actions .btn { flex: 1; }
+@media print { .cookie-banner { display: none; } }
+
 @media (max-width: 340px) {
   .nav-login { display: none; }
 }

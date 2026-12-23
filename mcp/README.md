@@ -16,7 +16,7 @@ Class society codes are expanded to names (NKK = ClassNK, BV = Bureau Veritas, A
 
 ## Get an API key
 
-A free key (100 lookups/month) is available at <https://vesselclassfinder.com/#signup>. Without a key, only `lookup_vessel_demo` works.
+A free key (5 lookups/month) is available at <https://vesselclassfinder.com/#signup>. Without a key, only `lookup_vessel_demo` works.
 
 ## Install and configure
 
@@ -78,7 +78,7 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json` in a project):
 
 ## Limits and caveats
 
-Free plan: 100 lookups/month (each unique IMO is one lookup; duplicates in a request are removed; IMOs not in IACS data are omitted from results and reported as not found). Demo tool: 10 requests/hour per IP. Data is refreshed weekly from IACS and is not a substitute for class certificates.
+Free plan: 5 lookups/month (each unique IMO is one lookup; duplicates in a request are removed; IMOs not in IACS data are omitted from results and reported as not found). Demo tool: 10 requests/hour per IP. Data is refreshed weekly from IACS and is not a substitute for class certificates.
 
 ## Development
 

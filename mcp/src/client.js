@@ -132,7 +132,7 @@ async function request(config, path, { method = 'GET', body, auth = true } = {})
 export function missingKeyError() {
   return new ToolError(
     `No API key configured. Set the VESSEL_CLASS_FINDER_API_KEY environment variable in your MCP server config. ` +
-      `A free key (100 lookups/month) is available at ${SIGNUP_URL}. ` +
+      `A free key (5 lookups/month) is available at ${SIGNUP_URL}. ` +
       `To check a single ship without a key, use the lookup_vessel_demo tool (limited to 10 requests/hour).`
   );
 }

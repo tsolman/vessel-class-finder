@@ -632,7 +632,7 @@ const validateImos = (req, res, next) => {
 };
 
 // 📌 Middleware: Check Usage Limits
-const PLAN_LIMITS = { free: 100, starter: 5000, pro: 50000, enterprise: Infinity };
+const PLAN_LIMITS = { free: 5, starter: 5000, pro: 50000, enterprise: Infinity };
 const UPGRADE_URL = `${SITE_URL}/#pricing`;
 
 // Suggested next step up from each plan, used in usage-alert emails.
@@ -642,7 +642,8 @@ const NEXT_PLAN = {
     pro: "Enterprise (unlimited lookups)",
 };
 
-// Emails the user once per month when they reach 80% or 100% of their plan.
+// Emails the user once per month when they reach 80% or 100% of their plan
+// (free plan: 100% only, because 80% of 5 lookups is one lookup earlier).
 // The conditional UPDATE claims the flag, so concurrent requests send one email.
 async function sendUsageAlert(userId, month, level, { plan, limit }) {
     if (!resend) return;
@@ -714,7 +715,7 @@ async function sendActivationNudges() {
                 html: emailShell(`
             <h1 style="margin:0 0 16px;font-size:22px;font-weight:700;color:#0f172a;">Your API key is waiting</h1>
             <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#475569;">
-              You confirmed your account but haven't looked up a vessel yet. Log in, press <strong>Run a test lookup</strong>, and you'll see a ship's class society, status and next survey date straight away. You get 100 free lookups a month.
+              You confirmed your account but haven't looked up a vessel yet. Log in, press <strong>Run a test lookup</strong>, and you'll see a ship's class society, status and next survey date straight away. You get 5 free lookups a month.
             </p>
             <a href="${SITE_URL}/#login" style="display:inline-block;background:#3b82f6;color:#ffffff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;margin:0 0 24px;">Log in &amp; try it →</a>
             <p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:#475569;">Or from a terminal, with the key from your account page:</p>
@@ -782,7 +783,7 @@ async function chargeLookups(userId, cost) {
     const used = charged.rows[0].request_count;
     if (limit !== Infinity) {
         if (used >= limit) sendUsageAlert(userId, month, 100, { plan, limit });
-        else if (used - cost < limit * 0.8 && used >= limit * 0.8) sendUsageAlert(userId, month, 80, { plan, limit });
+        else if (plan !== "free" && used - cost < limit * 0.8 && used >= limit * 0.8) sendUsageAlert(userId, month, 80, { plan, limit });
     }
     return { ok: true, plan, limit, used };
 }
@@ -794,8 +795,11 @@ const checkUsageLimit = async (req, res, next) => {
         const result = await chargeLookups(req.userId, cost);
 
         if (!result.ok) {
+            // A batch can be too big while some lookups are left; say so.
+            const left = Math.max(result.limit - result.usage, 0);
+            const detail = left > 0 ? `: this request needs ${cost} lookups and you have ${left} left` : "";
             return res.status(429).json({
-                error: `Monthly lookup limit reached. Upgrade your plan at ${UPGRADE_URL}`,
+                error: `Monthly lookup limit reached${detail}. Upgrade your plan at ${UPGRADE_URL}`,
                 upgrade_url: UPGRADE_URL,
                 usage: result.usage,
                 requested: cost,
@@ -1168,7 +1172,7 @@ const demoLimiter = rateLimit({
     max: 10,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: "Demo limit reached. Get a free API key for 100 lookups a month." }
+    message: { error: `Demo limit reached: 10 lookups an hour. Try again later, or see plans at ${UPGRADE_URL}` }
 });
 
 app.get("/demo/:imo", demoLimiter, async (req, res) => {

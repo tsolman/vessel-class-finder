@@ -31,9 +31,9 @@
           });
         }
         if (!res.ok) {
-          out.innerHTML = '<p class="error">' + escapeHtml(data.error || "Lookup failed.") + "</p>" +
+          out.innerHTML = '<p class="error">' + escapeHtml(res.status === 429 ? "Demo limit reached: 10 lookups an hour." : data.error || "Lookup failed.") + "</p>" +
             (res.status === 404 ? "<p>Not in the IACS dataset: the ship may be classed by a non-IACS society, unclassed, or the IMO number may be wrong.</p>" : "") +
-            (res.status === 429 ? '<p><a href="/#signup">Get a free API key</a> for 100 lookups a month.</p>' : "");
+            (res.status === 429 ? '<p>Try again later, or <a href="/#pricing">see plans</a>.</p>' : "");
           return;
         }
         const rows = [
@@ -46,12 +46,15 @@
         ].filter(function (r) { return r[1]; });
         out.innerHTML = "<h3>" + escapeHtml(data.vessel_name) + " &middot; IMO " + escapeHtml(data.imo) + "</h3><dl>" +
           rows.map(function (r) { return "<dt>" + r[0] + "</dt><dd>" + escapeHtml(r[1]) + "</dd>"; }).join("") + "</dl>" +
-          '<p>Checking a whole fleet? <a href="/#signup">Get a free API key</a> and look up 100 ships per request.</p>';
+          '<p>Checking a whole fleet? <a href="/#pricing">Paid plans</a> look up 100 ships per request.</p>';
       } catch (err) {
         out.innerHTML = '<p class="error">Network error. Please try again.</p>';
       } finally {
         button.disabled = false;
         button.textContent = "Look up";
+        // Bring the answer into view, clear of the cookie banner on phones.
+        const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+        out.scrollIntoView({ block: "nearest", behavior: behavior });
       }
     });
   });

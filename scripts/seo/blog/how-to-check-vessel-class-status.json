@@ -30,7 +30,7 @@
     },
     {
       "h2": "Check many ships at once with the API",
-      "html": "<p>If you vet a fleet, a portfolio or a list of nominations, one-at-a-time lookups get slow. The Vessel Class Finder API takes up to 100 IMO numbers per request and returns the same fields for each:</p><blockquote><code>POST {{API_BASE}}/vessels</code><br>Header: <code>x-api-key: YOUR_KEY</code><br>Body: <code>{\"imos\": [9811000, 9321483]}</code></blockquote><p>Each IMO counts as one lookup. The free plan includes 100 lookups a month with no card; you can <a href='/#signup'>get a free API key</a> on the homepage. The <a href='/blog/vessel-classification-api.html'>API guide</a> covers request and response details, and the <a href='/mcp.html'>Claude connector</a> lets you ask about ships in plain language.</p><p>A common pattern is a weekly job that re-checks every ship you care about and flags any change in status or reason since the last run.</p>"
+      "html": "<p>If you vet a fleet, a portfolio or a list of nominations, one-at-a-time lookups get slow. The Vessel Class Finder API takes up to 100 IMO numbers per request and returns the same fields for each:</p><blockquote><code>POST {{API_BASE}}/vessels</code><br>Header: <code>x-api-key: YOUR_KEY</code><br>Body: <code>{\"imos\": [9811000, 9321483]}</code></blockquote><p>Each IMO counts as one lookup. The free plan includes 5 lookups a month with no card; you can <a href='/#signup'>get a free API key</a> on the homepage. The <a href='/blog/vessel-classification-api.html'>API guide</a> covers request and response details, and the <a href='/mcp.html'>Claude connector</a> lets you ask about ships in plain language.</p><p>A common pattern is a weekly job that re-checks every ship you care about and flags any change in status or reason since the last run.</p>"
     },
     {
       "h2": "Limits to keep in mind",
@@ -48,7 +48,7 @@
     },
     {
       "q": "Is there a free way to check a vessel's class?",
-      "a": "Yes. The lookup box on vesselclassfinder.com checks one IMO at a time with no signup, using IACS data refreshed weekly. The free API plan adds 100 lookups a month."
+      "a": "Yes. The lookup box on vesselclassfinder.com checks one IMO at a time with no signup, using IACS data refreshed weekly. The free API plan adds 5 lookups a month."
     },
     {
       "q": "Why does my ship not appear in the IACS list?",

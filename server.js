@@ -412,8 +412,12 @@ app.post("/register", registerLimiter, authLimiter, async (req, res) => {
         track(result.rows[0].id, "user_signed_up");
         sendVerificationEmail(normalizedEmail, verificationToken);
     } catch (error) {
+        // 23505: Postgres unique violation, so the email is already registered.
+        if (error.code === "23505") {
+            return res.status(409).json({ error: "This email already has an account. Log in instead." });
+        }
         console.error(error);
-        res.status(500).json({ error: "User already exists or database error" });
+        res.status(500).json({ error: "We couldn't create your account just now. Please try again in a moment." });
     }
 });
 
@@ -437,8 +441,8 @@ app.get("/verify", async (req, res) => {
         if (result.rows.length === 0) {
             return res.status(400).send(verifyResultPage({
                 heading: "Link already used or invalid",
-                body: "This link is no longer valid. If you've already verified, just log in. Otherwise, request a new link.",
-                cta: `<a href="${SITE_URL}/#signup" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Go to login</a>`
+                body: "This link is no longer valid. If you've already confirmed your email, just log in. Otherwise, you can send yourself a new link from the login form.",
+                cta: `<a href="${SITE_URL}/#login" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Go to login</a>`
             }));
         }
 
@@ -447,8 +451,8 @@ app.get("/verify", async (req, res) => {
         if (Date.now() - sentAt > VERIFICATION_TTL_MS) {
             return res.status(400).send(verifyResultPage({
                 heading: "Link expired",
-                body: "This verification link has expired. Please request a new one from the sign-up page.",
-                cta: `<a href="${SITE_URL}/#signup" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Request a new link</a>`
+                body: "This verification link has expired. Enter your email in the login form and choose \"Send it again\" to get a new one.",
+                cta: `<a href="${SITE_URL}/#login" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Request a new link</a>`
             }));
         }
 
@@ -460,15 +464,15 @@ app.get("/verify", async (req, res) => {
 
         res.status(200).send(verifyResultPage({
             heading: "Email verified ✓",
-            body: "Your account is active. Log in on the sign-up page to get your API key.",
-            cta: `<a href="${SITE_URL}/#signup" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Log in &amp; get API key</a>`
+            body: "Your account is active. Log in to get your API key.",
+            cta: `<a href="${SITE_URL}/#login" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Log in &amp; get API key</a>`
         }));
     } catch (error) {
         console.error(error);
         res.status(500).send(verifyResultPage({
             heading: "Something went wrong",
             body: "We couldn't verify your email right now. Please try the link again in a moment.",
-            cta: `<a href="${SITE_URL}/#signup" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Back to site</a>`
+            cta: `<a href="${SITE_URL}/" style="display:inline-block;background:#3b82f6;color:#fff;text-decoration:none;padding:12px 24px;border-radius:6px;font-size:14px;font-weight:600;">Back to site</a>`
         }));
     }
 });

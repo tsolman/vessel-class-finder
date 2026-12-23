@@ -329,6 +329,8 @@
     .signup-card input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
     .signup-card .btn { width: 100%; min-height: 48px; font-size: 16px; }
     .form-fine { font-size: 13px; line-height: 1.45; color: var(--ink-4); margin-top: 14px; }
+    .form-fine + .form-fine { margin-top: 8px; }
+    #signup-heading:focus { outline: none; }
     .form-message { margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-sm); font-size: 14px; display: none; }
     .form-message.success { display: block; background: var(--ok-bg); border: 1px solid #b7e3c6; color: var(--ok); animation: vcf-rise-8 var(--dur-base) var(--ease-out); }
     .form-message.error { display: block; background: var(--bad-bg); border: 1px solid #f1c3bc; color: var(--bad); animation: vcf-rise-8 var(--dur-base) var(--ease-out); }
@@ -338,6 +340,7 @@
     }
 
     /* ---------- Account ---------- */
+    .account-live .form-message { margin: 0 0 20px; }
     #account[hidden] { display: none; }
     #account:not([hidden]) .account-card { animation: vcf-rise var(--dur-base) var(--ease-out); }
     .account-card { background: #fff; border: 1px solid var(--rule); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 28px; display: grid; gap: 24px; margin-bottom: 24px; }
@@ -621,13 +624,13 @@
         <p class="plan-name">Starter</p>
         <p class="plan-price"><span class="amt" data-count="49">&euro;49</span><span class="per"> /month</span></p>
         <p class="plan-quota">5,000 lookups a month</p>
-        <button type="button" onclick="startCheckout('starter')" class="btn btn-primary">Upgrade to Starter</button>
+        <button type="button" onclick="startCheckout('starter')" class="btn btn-primary">Get Starter</button>
       </div>
       <div class="card plan">
         <p class="plan-name">Pro</p>
         <p class="plan-price"><span class="amt" data-count="199">&euro;199</span><span class="per"> /month</span></p>
         <p class="plan-quota">50,000 lookups a month</p>
-        <button type="button" onclick="startCheckout('pro')" class="btn btn-secondary">Upgrade to Pro</button>
+        <button type="button" onclick="startCheckout('pro')" class="btn btn-secondary">Get Pro</button>
       </div>
       <div class="card plan">
         <p class="plan-name">Enterprise</p>
@@ -674,17 +677,21 @@
 
     <div id="signup" data-reveal>
       <div class="signup-card" id="signup-card">
-        <h2 id="signup-heading">Get your free API key</h2>
-        <p class="desc">100 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.</p>
-        <label for="signup-email">Email</label>
-        <input type="email" id="signup-email" autocomplete="email">
-        <label for="signup-password">Password <span class="hint">(at least 6 characters)</span></label>
-        <input type="password" id="signup-password" autocomplete="current-password">
-        <input type="text" id="signup-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" placeholder="Leave this field empty">
-        <button class="btn btn-primary" id="signup-btn" onclick="handleSignup()">Create account <span class="chev" aria-hidden="true">&rsaquo;</span></button>
-        <button class="btn btn-secondary" id="login-btn" onclick="handleLogin()" style="display:none;width:100%;margin-top:8px;">I've verified — Log in &amp; get API key</button>
-        <p class="form-fine"><span id="mode-switch">Already have an account? <a href="#" onclick="showLogin(event)">Log in</a></span> · By signing up you agree to our <a href="/terms.html">Terms of Service &amp; Privacy Policy</a>.</p>
-        <div id="form-message" class="form-message"></div>
+        <h2 id="signup-heading" tabindex="-1">Get your free API key</h2>
+        <p class="desc" id="signup-desc">100 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.</p>
+        <form id="signup-form" novalidate onsubmit="handleAuth(event)">
+          <label for="signup-email">Email</label>
+          <input type="email" id="signup-email" autocomplete="email">
+          <label for="signup-password">Password <span class="hint" id="password-hint">(at least 6 characters)</span></label>
+          <input type="password" id="signup-password" autocomplete="new-password">
+          <input type="text" id="signup-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;" placeholder="Leave this field empty">
+          <button type="submit" class="btn btn-primary" id="signup-btn">Create account <span class="chev" aria-hidden="true">&rsaquo;</span></button>
+          <p class="form-fine" id="signup-switch">Already have an account? <button type="button" class="linklike" onclick="showLogin()">Log in</button></p>
+          <p class="form-fine" id="signup-terms">By signing up you agree to our <a href="/terms.html">Terms of Service &amp; Privacy Policy</a>.</p>
+          <p class="form-fine" id="signup-help" hidden></p>
+        </form>
+        <p id="signup-done" hidden><a class="btn btn-primary" href="#account">Go to your account</a></p>
+        <div aria-live="polite"><div id="form-message" class="form-message"></div></div>
       </div>
     </div>
   </div>
@@ -696,7 +703,7 @@
       <h2>Your account</h2>
       <p class="desc">Copy one of the examples below. Your API key is already filled in.</p>
     </div>
-    <div id="account-message" class="form-message" style="margin:0 0 20px;"></div>
+    <div aria-live="polite" class="account-live"><div id="account-message" class="form-message"></div></div>
 
     <div class="account-card">
       <div>
@@ -724,7 +731,7 @@
       </div>
       <div class="code-divider test-run">
         <button type="button" class="btn btn-primary" id="run-test" onclick="runTestLookup()">Run a test lookup</button>
-        <span>Looks up IMO 9811000 with your key. Uses 1 of your free lookups.</span>
+        <span>Looks up IMO 9811000 with your key. Uses 1 lookup from your plan.</span>
       </div>
       <pre class="response" id="test-result" hidden></pre>
     </div>
@@ -966,8 +973,9 @@ function navAccount(e) {
     document.getElementById("account").scrollIntoView({ behavior: "smooth" });
     return;
   }
-  showLogin();
-  document.getElementById("signup").scrollIntoView({ behavior: "smooth" });
+  renderAuth("login");
+  clearMsg();
+  goToSignup();
 }
 
 function showAccount() {
@@ -979,6 +987,7 @@ function showAccount() {
     copyText(apiKey, e.currentTarget);
     window.vcfTrack("api_key_copied");
   };
+  renderAuth("account");
   renderSnippets();
   loadUsage();
 }
@@ -1014,7 +1023,11 @@ function accountMessage(type, html) {
 async function loadUsage() {
   try {
     const res = await fetch(API + "/usage", { headers: { "x-api-key": apiKey } });
-    if (res.status === 403) { logout(); return null; }
+    if (res.status === 403) {
+      logout();
+      setMsg(document.getElementById("form-message"), "error", "Your API key is no longer active. Log in again to continue.");
+      return null;
+    }
     const u = await res.json();
     const unlimited = u.limit === "unlimited";
     const pct = unlimited ? 0 : Math.min(100, Math.round((u.used / u.limit) * 100));
@@ -1052,14 +1065,15 @@ async function startCheckout(plan) {
   window.vcfTrack("upgrade_clicked", { plan, logged_in: Boolean(apiKey) });
   if (!apiKey) {
     // Remember the choice across the email-verification round trip.
-    store.set("localStorage", "vcf_pending_plan", plan);
-    const { msg } = getInputs();
-    setMsg(msg, "success", "Create a free account or log in first, then we'll take you straight to checkout for <strong>" + PLAN_NAMES[plan] + "</strong>.");
-    showLogin();
-    document.getElementById("signup").scrollIntoView({ behavior: "smooth" });
+    setPendingPlan(plan);
+    // A leftover #signup means "free key" on load, so a reload would drop the plan.
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+    renderAuth(authMode === "check" ? "check" : "signup");
+    clearMsg();
+    goToSignup();
     return;
   }
-  store.remove("localStorage", "vcf_pending_plan");
+  setPendingPlan(null);
   showAccount();
   accountMessage("success", "Opening secure checkout&hellip;");
   document.getElementById("account").scrollIntoView({ behavior: "smooth" });
@@ -1100,7 +1114,20 @@ function logout(e) {
   window.vcfResetIdentity();
   document.getElementById("account").hidden = true;
   document.getElementById("nav-account").textContent = "Log in";
+  document.getElementById("account-message").className = "form-message";
+  document.getElementById("account-key").textContent = "";
+  document.getElementById("test-result").hidden = true;
+  document.getElementById("test-result").textContent = "";
+  document.getElementById("run-test").textContent = "Run a test lookup";
+  document.getElementById("signup-password").value = "";
+  setPendingPlan(null);
+  renderAuth("login");
   renderSnippets();
+  if (e) {
+    setMsg(document.getElementById("form-message"), "success", "You're logged out.");
+    document.getElementById("signup").scrollIntoView({ behavior: "instant" });
+    document.getElementById("signup-heading").focus({ preventScroll: true });
+  }
 }
 
 // Back from Stripe: the webhook may land a few seconds after the redirect, so poll briefly.
@@ -1111,7 +1138,8 @@ async function handleCheckoutReturn() {
   window.vcfTrack("checkout_returned", { result });
   history.replaceState(null, "", location.pathname + location.hash);
   if (!apiKey) return;
-  if (result === "cancel") { showAccount(); accountMessage("error", "Checkout cancelled. You haven't been charged."); return; }
+  document.getElementById("account").scrollIntoView({ behavior: "instant" });
+  if (result === "cancel") { accountMessage("error", "Checkout cancelled. You haven't been charged."); return; }
   accountMessage("success", "Payment received. Activating your plan&hellip;");
   for (let i = 0; i < 6; i++) {
     const u = await loadUsage();
@@ -1124,14 +1152,91 @@ async function handleCheckoutReturn() {
   accountMessage("success", "Payment received. Your plan can take a minute to activate; refresh this page shortly.");
 }
 
+// ---------- Signup and login: one form, one submit button, four states ----------
+// "signup", "check" (account created, email not confirmed yet), "login" and "account" (logged in).
+let authMode = "signup";
+const PAID_PLANS = {
+  starter: { name: "Starter", price: "€49 a month", quota: "5,000 lookups a month" },
+  pro: { name: "Pro", price: "€199 a month", quota: "50,000 lookups a month" }
+};
+const PENDING_PLAN_DAYS = 14; // longer than the 7 days a confirmation link lasts
+
+// The paid plan someone picked before having an account, stored as "plan|timestamp".
+function setPendingPlan(plan) {
+  if (plan) store.set("localStorage", "vcf_pending_plan", plan + "|" + Date.now());
+  else store.remove("localStorage", "vcf_pending_plan");
+}
+function getPendingPlan() {
+  const [plan, savedAt] = (store.get("localStorage", "vcf_pending_plan") || "").split("|");
+  if (!Object.hasOwn(PAID_PLANS, plan)) return null;
+  if (!savedAt) setPendingPlan(plan); // saved before dates were stored: start the clock now
+  else if (Date.now() - Number(savedAt) > PENDING_PLAN_DAYS * 864e5) { setPendingPlan(null); return null; }
+  return plan;
+}
+
+const linkBtn = (label, onclick) => '<button type="button" class="linklike" onclick="' + onclick + '">' + label + "</button>";
+
+function renderAuth(mode) {
+  authMode = mode;
+  const $ = (id) => document.getElementById(id);
+  const plan = PAID_PLANS[getPendingPlan()];
+  const useFree = " " + linkBtn("Use the Free plan instead", "useFreePlan()");
+  $("signup-form").hidden = mode === "account";
+  $("signup-done").hidden = mode !== "account";
+  $("password-hint").hidden = mode !== "signup";
+  $("signup-terms").hidden = mode !== "signup";
+  $("signup-help").hidden = mode === "signup";
+  $("signup-password").autocomplete = mode === "signup" ? "new-password" : "current-password";
+  $("signup-btn").disabled = false;
+
+  if (mode === "signup") {
+    $("signup-heading").textContent = plan ? "Create an account for " + plan.name : "Get your free API key";
+    $("signup-desc").innerHTML = plan
+      ? plan.price + " for " + plan.quota + ". Confirm your email, log in here, and we'll take you to checkout." + useFree
+      : "100 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.";
+    $("signup-btn").innerHTML = 'Create account <span class="chev" aria-hidden="true">&rsaquo;</span>';
+    $("signup-switch").innerHTML = "Already have an account? " + linkBtn("Log in", "showLogin()");
+  } else if (mode === "check") {
+    $("signup-heading").textContent = "Confirm your email";
+    $("signup-desc").innerHTML = "Open the link we sent you, then log in here to " +
+      (plan ? "continue to checkout for " + plan.name + "." + useFree : "see your API key.");
+    $("signup-btn").textContent = "I've confirmed, log me in";
+    $("signup-switch").innerHTML = "Wrong email address? " + linkBtn("Sign up again", "showSignup()");
+    $("signup-help").innerHTML = "No email? Check your spam folder or " + linkBtn("send it again", "handleResend()") + ".";
+  } else if (mode === "login") {
+    $("signup-heading").textContent = plan ? "Log in to continue to " + plan.name : "Log in to your account";
+    $("signup-desc").innerHTML = plan
+      ? plan.price + " for " + plan.quota + ". Checkout opens after you log in." + useFree
+      : "Your API key, usage and billing are in your account.";
+    $("signup-btn").textContent = "Log in";
+    $("signup-switch").innerHTML = "New here? " + linkBtn("Create an account", "showSignup()");
+    $("signup-help").innerHTML =
+      'Forgot your password? <a href="mailto:info@wearefabbrik.com?subject=Vessel%20Class%20Finder%20-%20Password%20reset&body=Please%20send%20this%20from%20the%20email%20address%20on%20your%20account.">Email us</a><br>' +
+      "No confirmation email? " + linkBtn("Send it again", "handleResend()");
+  } else {
+    $("signup-heading").textContent = "You're logged in";
+    $("signup-desc").textContent = "Your API key, usage and billing are in your account.";
+  }
+}
+
+function showLogin() { renderAuth("login"); clearMsg(); focusAuth(); }
+function showSignup() { renderAuth("signup"); clearMsg(); focusAuth(); }
+function useFreePlan() { setPendingPlan(null); renderAuth(authMode); focusAuth(); }
+
+function focusAuth(id) { document.getElementById(id || "signup-email").focus({ preventScroll: true }); }
+
+function goToSignup() {
+  document.getElementById("signup").scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth" });
+  focusSignupAfterScroll();
+}
+
 function getInputs() {
   return {
     email: document.getElementById("signup-email").value.trim(),
     password: document.getElementById("signup-password").value,
     website: document.getElementById("signup-website").value,
     msg: document.getElementById("form-message"),
-    signupBtn: document.getElementById("signup-btn"),
-    loginBtn: document.getElementById("login-btn")
+    btn: document.getElementById("signup-btn")
   };
 }
 
@@ -1145,151 +1250,154 @@ function setMsg(msg, type, html) {
   msg.innerHTML = html;
 }
 
-// Switch the form between creating an account and logging in to an existing one.
-function showLogin(e) {
-  if (e) e.preventDefault();
-  const { signupBtn, loginBtn } = getInputs();
-  document.getElementById("signup-heading").textContent = "Log in to your account";
-  signupBtn.style.display = "none";
-  loginBtn.className = "btn btn-primary";
-  loginBtn.style.display = "block";
-  loginBtn.style.marginTop = "0";
-  loginBtn.dataset.label = "Log in";
-  loginBtn.textContent = "Log in";
-  loginBtn.disabled = false;
-  document.getElementById("mode-switch").innerHTML = 'New here? <a href="#" onclick="showSignup(event)">Create a free account</a>';
-  document.getElementById("signup-email").focus();
+function clearMsg() {
+  const { msg } = getInputs();
+  msg.className = "form-message";
+  msg.innerHTML = "";
 }
 
-function showSignup(e) {
-  if (e) e.preventDefault();
-  const { signupBtn, loginBtn } = getInputs();
-  document.getElementById("signup-heading").textContent = "Get your free API key";
-  signupBtn.style.display = "block";
-  loginBtn.style.display = "none";
-  document.getElementById("mode-switch").innerHTML = 'Already have an account? <a href="#" onclick="showLogin(event)">Log in</a>';
-  document.getElementById("signup-email").focus();
+function handleAuth(e) {
+  e.preventDefault();
+  const { email, password, msg, btn } = getInputs();
+  if (btn.disabled) return;
+  if (!email || !password) {
+    setMsg(msg, "error", !email ? "Enter your email address." : "Enter your password.");
+    focusAuth(!email ? "signup-email" : "signup-password");
+    return;
+  }
+  if (authMode === "signup") handleSignup();
+  else handleLogin();
 }
 
 async function handleSignup() {
-  const { email, password, website, msg, signupBtn, loginBtn } = getInputs();
+  const { email, password, website, msg, btn } = getInputs();
+  if (password.length < 6) {
+    setMsg(msg, "error", "Password must be at least 6 characters.");
+    focusAuth("signup-password");
+    return;
+  }
 
-  if (!email || !password) { setMsg(msg, "error", "Please enter both email and password."); return; }
-  if (password.length < 6) { setMsg(msg, "error", "Password must be at least 6 characters."); return; }
-
-  signupBtn.disabled = true;
-  signupBtn.textContent = "Creating account...";
-
+  btn.disabled = true;
+  btn.textContent = "Creating account…";
   try {
-    const regRes = await fetch(API + "/register", {
+    const res = await fetch(API + "/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password, website })
     });
-    const regData = await regRes.json();
+    const data = await res.json().catch(() => ({}));
 
-    if (!regRes.ok) {
-      setMsg(msg, "error", escapeHtml(regData.error || "Registration failed."));
-      signupBtn.disabled = false;
-      signupBtn.textContent = "Create Account";
+    if (res.status === 409) {
+      renderAuth("login");
+      setMsg(msg, "error", "<strong>" + escapeHtml(email) + "</strong> already has an account. Log in with the password you chose.");
+      focusAuth("signup-password");
+      return;
+    }
+    if (!res.ok) {
+      renderAuth("signup");
+      setMsg(msg, "error", escapeHtml(data.error || "We couldn't create your account just now. Please try again in a moment."));
       return;
     }
 
-    setMsg(msg, "success",
-      "<strong>Almost there!</strong> We've sent a verification link to <strong>" + escapeHtml(email) + "</strong>. " +
-      "Click it to activate your account, then log in below to get your API key." +
-      '<p style="margin-top:10px;font-size:13px;">Didn\'t get it? <a href="#" onclick="handleResend(event)">Resend email</a></p>');
     window.vcfTrack("signup_submitted");
-    signupBtn.textContent = "Account created";
-    signupBtn.disabled = true;
-    loginBtn.dataset.label = "I've verified — Log in & get API key";
-    loginBtn.textContent = loginBtn.dataset.label;
-    loginBtn.style.display = "block";
+    renderAuth("check");
+    setMsg(msg, "success", "Account created. We've sent a confirmation link to <strong>" + escapeHtml(email) + "</strong>.");
+    document.getElementById("signup-heading").focus({ preventScroll: true });
   } catch (e) {
+    renderAuth("signup");
     setMsg(msg, "error", "Network error. Please try again.");
-    signupBtn.disabled = false;
-    signupBtn.textContent = "Create Account";
   }
 }
 
 async function handleLogin() {
-  const { email, password, msg, loginBtn } = getInputs();
-
-  if (!email || !password) { setMsg(msg, "error", "Enter the email and password you signed up with."); return; }
-
-  loginBtn.disabled = true;
-  loginBtn.textContent = "Logging in...";
-
+  const { email, password, msg, btn } = getInputs();
+  const mode = authMode;
+  btn.disabled = true;
+  btn.textContent = "Logging in…";
   try {
-    const loginRes = await fetch(API + "/login", {
+    const res = await fetch(API + "/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password })
     });
-    const loginData = await loginRes.json();
+    const data = await res.json().catch(() => ({}));
 
-    if (!loginRes.ok) {
-      if (loginData.unverified) {
-        setMsg(msg, "error",
-          "Your email isn't verified yet. Check your inbox for the link. " +
-          '<a href="#" onclick="handleResend(event)">Resend email</a>');
-      } else {
-        setMsg(msg, "error", escapeHtml(loginData.error || "Login failed."));
-      }
-      loginBtn.disabled = false;
-      loginBtn.textContent = loginBtn.dataset.label || "Log in";
+    if (!res.ok || !data.apiKey) {
+      renderAuth(mode);
+      setMsg(msg, "error",
+        data.unverified ? "Your email isn't confirmed yet. Open the link we sent you, or " + linkBtn("send it again", "handleResend()") + "."
+        : res.status === 401 ? "That email and password don't match. Please check both and try again."
+        : res.status === 429 ? escapeHtml(data.error || "Too many attempts. Please try again later.")
+        : "We couldn't log you in just now. Please try again in a moment.");
       return;
     }
 
-    apiKey = loginData.apiKey;
+    apiKey = data.apiKey;
     store.set("sessionStorage", "vcf_api_key", apiKey);
-    store.set("sessionStorage", "vcf_user_id", loginData.userId);
-    window.vcfIdentify(loginData.userId);
+    store.set("sessionStorage", "vcf_user_id", data.userId);
+    window.vcfIdentify(data.userId);
     window.vcfTrack("login");
-    setMsg(msg, "success", "You're in! Your API key and ready-to-run examples are below.");
-    loginBtn.textContent = "Done!";
+    document.getElementById("signup-password").value = "";
+    clearMsg();
 
-    const pendingPlan = store.get("localStorage", "vcf_pending_plan");
+    const pendingPlan = getPendingPlan();
     if (pendingPlan) { startCheckout(pendingPlan); return; }
     showAccount();
     document.getElementById("account").scrollIntoView({ behavior: "smooth" });
   } catch (e) {
+    renderAuth(mode);
     setMsg(msg, "error", "Network error. Please try again.");
-    loginBtn.disabled = false;
-    loginBtn.textContent = loginBtn.dataset.label || "Log in";
   }
 }
 
-async function handleResend(e) {
-  if (e) e.preventDefault();
+async function handleResend() {
   const { email, msg } = getInputs();
-  if (!email) { setMsg(msg, "error", "Enter your email address first."); return; }
+  if (!email) { setMsg(msg, "error", "Enter your email address first."); focusAuth(); return; }
   try {
-    await fetch(API + "/resend-verification", {
+    const res = await fetch(API + "/resend-verification", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email })
     });
-    setMsg(msg, "success", "If that account exists and is unverified, a new link is on its way to " + escapeHtml(email) + ".");
+    if (res.ok) setMsg(msg, "success", "If " + escapeHtml(email) + " has an account that isn't confirmed yet, a new link is on its way.");
+    else if (res.status === 429) setMsg(msg, "error", "You've asked for too many links. Please try again in an hour.");
+    else setMsg(msg, "error", "We couldn't send the link just now. Please try again in a moment.");
   } catch (e) {
     setMsg(msg, "error", "Network error. Please try again.");
   }
 }
 
 renderSnippets();
+if (location.hash === "#signup" && !apiKey) setPendingPlan(null); // came from a "Get a free key" link
 if (apiKey) showAccount();
+else renderAuth(location.hash === "#login" ? "login" : "signup");
 handleCheckoutReturn();
 demoFromLink();
 document.getElementById("nav-account").addEventListener("click", navAccount);
-if (location.hash === "#login" && !apiKey) { showLogin(); document.getElementById("signup").scrollIntoView(); }
+if (location.hash === "#login") {
+  document.getElementById(apiKey ? "account" : "signup").scrollIntoView({ behavior: "instant" });
+  if (!apiKey) focusAuth();
+}
 
-// ---------- Signup: arriving from a "Get a free key" link focuses the form once ----------
+// ---------- Signup: arriving from a "Get a free key" link shows and focuses the free signup form ----------
 document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href="#signup"], a[href="/#signup"]');
-  if (!a || apiKey) return;
+  if (!a) return;
+  if (apiKey) {
+    e.preventDefault();
+    document.getElementById("account").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+  setPendingPlan(null);
+  if (authMode === "login") clearMsg();
+  renderAuth(authMode === "check" ? "check" : "signup");
+  focusSignupAfterScroll();
+});
+
+function focusSignupAfterScroll() {
   const card = document.getElementById("signup-card");
   const done = () => {
-    document.getElementById("signup-email").focus({ preventScroll: true });
+    focusAuth();
     card.classList.remove("is-flash"); void card.offsetWidth; card.classList.add("is-flash");
     card.addEventListener("animationend", () => card.classList.remove("is-flash"), { once: true });
   };
@@ -1298,7 +1406,7 @@ document.addEventListener("click", (e) => {
   const once = () => { if (!fired) { fired = true; done(); } };
   window.addEventListener("scrollend", once, { once: true });
   setTimeout(once, 900);
-});
+}
 
 // ---------- FAQ: native <details>, with the answer's height eased open and closed ----------
 document.querySelectorAll("details.qa").forEach((d) => {

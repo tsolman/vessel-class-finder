@@ -162,9 +162,20 @@ describe("POST /register", () => {
       .send({ email: "captain@vesselmail.io", password: "password123" });
 
     expect(res.status).toBe(500);
-    expect(res.body).toEqual({
-      error: "User already exists or database error",
-    });
+    expect(res.body.error).toMatch(/try again/i);
+    expect(res.body.error).not.toMatch(/exists|database/i);
+  });
+
+  it("should tell people to log in when the email already has an account", async () => {
+    mockQuery.mockRejectedValueOnce(Object.assign(new Error("duplicate key"), { code: "23505" }));
+
+    const res = await request(app)
+      .post("/register")
+      .send({ email: "captain@vesselmail.io", password: "password123" });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/already has an account.*log in/i);
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });
 
@@ -285,6 +296,8 @@ describe("GET /verify", () => {
 
     expect(res.status).toBe(200);
     expect(res.text).toMatch(/verified/i);
+    expect(res.text).toMatch(/\/#login"/);
+    expect(res.text).not.toMatch(/#signup/);
     const updateSql = mockQuery.mock.calls[1][0];
     expect(updateSql).toMatch(/verified = TRUE/);
     expect(updateSql).toMatch(/verified_at = NOW\(\)/);
@@ -301,6 +314,7 @@ describe("GET /verify", () => {
     const res = await request(app).get("/verify").query({ token: "nope" });
     expect(res.status).toBe(400);
     expect(res.text).toMatch(/invalid/i);
+    expect(res.text).toMatch(/\/#login"/);
   });
 
   it("should reject an expired token without verifying", async () => {
@@ -313,6 +327,7 @@ describe("GET /verify", () => {
 
     expect(res.status).toBe(400);
     expect(res.text).toMatch(/expired/i);
+    expect(res.text).toMatch(/\/#login"/);
     // Only the SELECT ran — no UPDATE.
     expect(mockQuery).toHaveBeenCalledTimes(1);
   });

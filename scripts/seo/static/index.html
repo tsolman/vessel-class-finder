@@ -1050,6 +1050,8 @@ async function startCheckout(plan) {
   if (!apiKey) {
     // Remember the choice across the email-verification round trip.
     setPendingPlan(plan);
+    // A leftover #signup means "free key" on load, so a reload would drop the plan.
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     renderAuth(authMode === "check" ? "check" : "signup");
     clearMsg();
     goToSignup();
@@ -1151,7 +1153,8 @@ function setPendingPlan(plan) {
 function getPendingPlan() {
   const [plan, savedAt] = (store.get("localStorage", "vcf_pending_plan") || "").split("|");
   if (!Object.hasOwn(PAID_PLANS, plan)) return null;
-  if (savedAt && Date.now() - Number(savedAt) > PENDING_PLAN_DAYS * 864e5) { setPendingPlan(null); return null; }
+  if (!savedAt) setPendingPlan(plan); // saved before dates were stored: start the clock now
+  else if (Date.now() - Number(savedAt) > PENDING_PLAN_DAYS * 864e5) { setPendingPlan(null); return null; }
   return plan;
 }
 

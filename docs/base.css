@@ -171,7 +171,15 @@ a:hover { color: var(--accent-hover); }
 .cookie-banner p { margin: 0 0 16px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
 .cookie-actions { display: flex; gap: 8px; }
 .cookie-actions .btn { flex: 1; }
-@media print { .cookie-banner { display: none; } }
+/* Phones: a slim bar. consent.js sets --banner-h while it is open, so scrolling to a result
+   or a form field stops above the bar and the footer can be scrolled clear of it. */
+@media (max-width: 600px) {
+  html { scroll-padding-bottom: var(--banner-h, 0px); }
+  body { padding-bottom: var(--banner-h, 0px); }
+  .cookie-banner { left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; padding: 10px 12px; }
+  .cookie-banner p { margin-bottom: 8px; font-size: 13px; line-height: 1.4; }
+}
+@media print { .cookie-banner { display: none; } body { padding-bottom: 0; } }
 
 @media (max-width: 340px) {
   .nav-login { display: none; }

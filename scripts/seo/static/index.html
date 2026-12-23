@@ -12,7 +12,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Vessel Class Finder">
   <meta property="og:title" content="Vessel Class Finder — IACS Vessel Classification API">
-  <meta property="og:description" content="Query IACS class status, classification society, and survey dates for any ship by IMO number. JSON REST API, refreshed weekly. Free tier: 100 lookups/month.">
+  <meta property="og:description" content="Query IACS class status, classification society, and survey dates for any ship by IMO number. JSON REST API, refreshed weekly. Free tier: 5 lookups/month.">
   <meta property="og:url" content="https://vesselclassfinder.com/">
   <meta name="twitter:card" content="summary">
   <script type="application/ld+json">
@@ -38,7 +38,7 @@
         "provider": { "@id": "https://wearefabbrik.com/#org" },
         "keywords": "IACS, vessel classification, class status, IMO number, classification society, ship survey dates, maritime API",
         "offers": [
-          { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "EUR", "description": "100 lookups per month" },
+          { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "EUR", "description": "5 lookups per month" },
           { "@type": "Offer", "name": "Starter", "price": "49", "priceCurrency": "EUR", "description": "5,000 lookups per month" },
           { "@type": "Offer", "name": "Pro", "price": "199", "priceCurrency": "EUR", "description": "50,000 lookups per month" }
         ]
@@ -70,7 +70,7 @@
           {
             "@type": "Question",
             "name": "How much does the vessel classification API cost?",
-            "acceptedAnswer": { "@type": "Answer", "text": "The free tier includes 100 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime; for Enterprise contact info@wearefabbrik.com." }
+            "acceptedAnswer": { "@type": "Answer", "text": "The free tier includes 5 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime; for Enterprise contact info@wearefabbrik.com." }
           },
           {
             "@type": "Question",
@@ -445,7 +445,7 @@
         <div class="demo-msg" id="demo-msg" aria-live="polite"></div>
         <div class="demo-examples">Examples:<button type="button" class="linklike" onclick="demoExample('9811000')">Ever Given</button><button type="button" class="linklike" onclick="demoExample('9321483')">Emma Maersk</button><button type="button" class="linklike" onclick="demoExample('9703291')">MSC Oscar</button></div>
       </form>
-      <p class="aside"><a href="#signup">Get a free API key</a> for 100 lookups a month. Using Claude? <a href="#mcp">Add the MCP connector</a>.</p>
+      <p class="aside"><a href="#signup">Get a free API key</a> for 5 lookups a month. Using Claude? <a href="#mcp">Add the MCP connector</a>.</p>
     </div>
 
     <figure class="record is-intro" id="record" aria-label="Lookup result">
@@ -601,7 +601,7 @@
       <div class="card plan">
         <p class="plan-name">Free</p>
         <p class="plan-price"><span class="amt" data-count="0">&euro;0</span></p>
-        <p class="plan-quota">100 lookups a month</p>
+        <p class="plan-quota">5 lookups a month</p>
         <a href="#signup" class="btn btn-secondary">Get a free key</a>
       </div>
       <div class="card plan featured">
@@ -623,7 +623,7 @@
         <a href="mailto:info@wearefabbrik.com?subject=Vessel%20Class%20Finder%20-%20Enterprise" class="btn btn-secondary">Email us</a>
       </div>
     </div>
-    <p class="pricing-note">Every plan gets every field, batches of up to 100 IMO numbers and the weekly refresh. No card needed for Free.</p>
+    <p class="pricing-note">Every plan gets every field and the weekly refresh. Paid plans take up to 100 IMO numbers per request. No card needed for Free.</p>
   </div>
 </section>
 
@@ -650,7 +650,7 @@
         </details>
         <details class="qa">
           <summary>How much does the vessel classification API cost?<svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></summary>
-          <div class="qa-body"><div class="qa-inner"><p>The free tier includes 100 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime from your account; for Enterprise contact <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p></div></div>
+          <div class="qa-body"><div class="qa-inner"><p>The free tier includes 5 lookups per month with no credit card. Starter is €49/month for 5,000 lookups, Pro is €199/month for 50,000 lookups, and Enterprise is custom. Paid plans are billed monthly by card through Stripe and can be upgraded or cancelled anytime from your account; for Enterprise contact <a href="mailto:info@wearefabbrik.com">info@wearefabbrik.com</a>.</p></div></div>
         </details>
         <details class="qa">
           <summary>Can I check class status from Claude or other AI assistants?<svg class="arr" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3.5l4.5 4.5L6 12.5"/></svg></summary>
@@ -662,7 +662,7 @@
     <div id="signup" data-reveal>
       <div class="signup-card" id="signup-card">
         <h2 id="signup-heading" tabindex="-1">Get your free API key</h2>
-        <p class="desc" id="signup-desc">100 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.</p>
+        <p class="desc" id="signup-desc">5 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.</p>
         <form id="signup-form" novalidate onsubmit="handleAuth(event)">
           <label for="signup-email">Email</label>
           <input type="email" id="signup-email" autocomplete="email">
@@ -887,7 +887,7 @@ function recordHtml(data) {
   ].filter((r) => r[1]);
   return '<div class="record-head"><div><div class="name">' + escapeHtml(data.vessel_name) + '</div><div class="imo">IMO ' + escapeHtml(data.imo) + "</div></div>" + pillFor(data.status) + "</div>" +
     '<dl class="rec-rows">' + rows.map((r, i) => '<div class="rec-row" style="--r:' + i + '"><dt>' + r[0] + "</dt><dd>" + escapeHtml(r[1]) + '</dd><dd class="key">' + r[2] + "</dd></div>").join("") + "</dl>" +
-    '<p class="record-foot">Live from the IACS list. Checking a whole fleet? <a href="#signup">Get a free API key</a> and look up 100 ships per request.</p>';
+    '<p class="record-foot">Live from the IACS list. Checking a whole fleet? <a href="#pricing">Paid plans</a> look up 100 ships per request.</p>';
 }
 
 function emptyHtml(imo) {
@@ -921,7 +921,10 @@ async function showInCard(html) {
   body.innerHTML = html;
   body.classList.remove("is-out");
   const r = card.getBoundingClientRect();
-  if (r.top > window.innerHeight || r.bottom < 0) card.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
+  // On phones the card sits below the form, partly under the fold or the cookie banner.
+  const bottom = window.innerHeight - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom) || 0);
+  const visible = Math.min(r.bottom, bottom) - Math.max(r.top, 64);
+  if (visible < r.height * 0.75) card.scrollIntoView({ block: "nearest", behavior: reduceMotion.matches ? "auto" : "smooth" });
 }
 
 async function runDemo(e) {
@@ -953,7 +956,7 @@ async function runDemo(e) {
     window.vcfTrack("demo_lookup", { result: res.ok ? "found" : res.status === 404 ? "not_found" : res.status === 429 ? "rate_limited" : "error", source });
     if (res.ok) await showInCard(recordHtml(data));
     else if (res.status === 404) await showInCard(emptyHtml(imo));
-    else if (res.status === 429) fail('Demo limit reached. <a href="#signup">Get a free API key</a> for 100 lookups a month.');
+    else if (res.status === 429) fail('Demo limit reached: 10 lookups an hour. Try again later, or <a href="#pricing">see plans</a>.');
     else fail("The lookup failed on our side. Please try again in a moment.");
   } catch (err) {
     fail("We couldn't reach the server. Check your connection and try again.");
@@ -1194,7 +1197,7 @@ function renderAuth(mode) {
     $("signup-heading").textContent = plan ? "Create an account for " + plan.name : "Get your free API key";
     $("signup-desc").innerHTML = plan
       ? plan.price + " for " + plan.quota + ". Confirm your email, log in here, and we'll take you to checkout." + useFree
-      : "100 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.";
+      : "5 lookups a month. No card needed. We email you a link to confirm your address, then you log in here to see your key.";
     $("signup-btn").innerHTML = 'Create account <span class="chev" aria-hidden="true">&rsaquo;</span>';
     $("signup-switch").innerHTML = "Already have an account? " + linkBtn("Log in", "showLogin()");
   } else if (mode === "check") {

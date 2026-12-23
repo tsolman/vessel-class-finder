@@ -1,6 +1,6 @@
 # Vessel Class Finder
 
-> JSON REST API for IACS vessel classification data. Look up any ship by IMO number and get its classification society, class status (Delivered / Reinstated / Reassigned / Suspended / Withdrawn), last and next survey dates, and the reason for its latest status change. Data comes from the IACS "Vessels in Class" dataset, which IACS publishes only as a ZIP/CSV download, and is refreshed every Sunday. Free tier: 100 lookups/month. Built by WeAreFabbrik (https://wearefabbrik.com).
+> JSON REST API for IACS vessel classification data. Look up any ship by IMO number and get its classification society, class status (Delivered / Reinstated / Reassigned / Suspended / Withdrawn), last and next survey dates, and the reason for its latest status change. Data comes from the IACS "Vessels in Class" dataset, which IACS publishes only as a ZIP/CSV download, and is refreshed every Sunday. Free tier: 5 lookups/month. Built by WeAreFabbrik (https://wearefabbrik.com).
 
 Base URL: https://api.vesselclassfinder.com
 Authentication: `x-api-key` header. Get a key by registering, verifying your email, then logging in.
@@ -49,7 +49,7 @@ Errors are JSON `{"error": "..."}`. Status codes: 400 invalid input (non-numeric
 
 ## Plans
 
-- Free: 100 lookups/month, €0
+- Free: 5 lookups/month, €0
 - Starter: 5,000 lookups/month, €49/mo
 - Pro: 50,000 lookups/month, €199/mo
 - Enterprise: unlimited, custom pricing

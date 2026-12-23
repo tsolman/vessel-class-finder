@@ -4,7 +4,7 @@ Look up any ship's **classification society, class status (Delivered / Reinstate
 
 IACS publishes its *Vessels in Class* dataset only as a ZIP/CSV download. This project scrapes that file weekly, loads it into PostgreSQL, and serves it through authenticated endpoints.
 
-- **Hosted API & free key:** https://vesselclassfinder.com/ (100 lookups/month free)
+- **Hosted API & free key:** https://vesselclassfinder.com/ (5 lookups/month free)
 - **Guide:** [How to query IACS class status by IMO number](https://vesselclassfinder.com/blog/vessel-classification-api.html)
 - **LLM-readable summary:** [`llms.txt`](https://vesselclassfinder.com/llms.txt)
 - **Built by** [WeAreFabbrik](https://wearefabbrik.com)
@@ -291,13 +291,13 @@ GET /usage
 x-api-key: your-api-key
 ```
 
-Response: `{ "month": "2026-03", "used": 47, "limit": 100, "plan": "free" }`
+Response: `{ "month": "2026-03", "used": 3, "limit": 5, "plan": "free" }`
 
 ### Usage Limits
 
 | Plan | Lookups/month | How to get |
 |------|--------------|------------|
-| Free | 100 | Register an account |
+| Free | 5 | Register an account |
 | Starter | 5,000 | Upgrade on the website (Stripe, €49/mo) |
 | Pro | 50,000 | Upgrade on the website (Stripe, €199/mo) |
 | Enterprise | Unlimited | Contact info@wearefabbrik.com |

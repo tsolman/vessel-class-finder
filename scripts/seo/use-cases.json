@@ -2,7 +2,7 @@
   {
     "slug": "sanctions-kyc-screening",
     "title": "Vessel Class Check for Sanctions & KYC Screening",
-    "meta_description": "Check a vessel's IACS class status by IMO. Class withdrawal or a move to a non-IACS society is a KYC red flag. Batch API, 100 free lookups a month.",
+    "meta_description": "Check a vessel's IACS class status by IMO. Class withdrawal or a move to a non-IACS society is a KYC red flag. Batch API, 5 free lookups a month.",
     "h1": "Vessel class checks for sanctions and KYC screening",
     "primary_keyword": "vessel sanctions screening class status",
     "answer": "A vessel's classification status is a useful risk indicator in sanctions and KYC screening. A withdrawn or suspended class, a transfer to a non-IACS society, or no IACS record at all are patterns that often deserve a closer look. Vessel Class Finder returns this data by IMO number from the IACS Vessels in Class dataset. It does not match names against sanctions lists, so use it alongside your screening tool.",
@@ -56,7 +56,7 @@
   {
     "slug": "charter-vetting",
     "title": "Vessel Class Status Check for Charter Vetting",
-    "meta_description": "Check class status, overdue surveys and recent status changes for a nominated vessel by IMO before fixture. IACS data via API, 100 free lookups a month.",
+    "meta_description": "Check class status, overdue surveys and recent status changes for a nominated vessel by IMO before fixture. IACS data via API, 5 free lookups a month.",
     "h1": "Check a nominated vessel's class status before fixture",
     "primary_keyword": "vessel class status check charter vetting",
     "answer": "To vet a nominated vessel's class, look up its IMO number in the IACS Vessels in Class dataset. Check that the status shows the vessel is currently classed, that the next survey date is not in the past, and that there was no recent status change. Vessel Class Finder returns these fields in one API call or one free lookup.",
@@ -97,7 +97,7 @@
       },
       {
         "q": "Can I vet several nominated vessels at once?",
-        "a": "Yes. One POST /vessels request takes up to 100 IMOs. Each IMO counts as one lookup, and the free plan includes 100 lookups a month."
+        "a": "Yes. One POST /vessels request takes up to 100 IMOs. Each IMO counts as one lookup, and the free plan includes 5 lookups a month."
       }
     ],
     "related_statuses": [
@@ -152,7 +152,7 @@
       },
       {
         "q": "How much does it cost to check a book of vessels?",
-        "a": "Each IMO is one lookup. The free plan includes 100 lookups a month. Starter is €49 a month for 5,000 lookups and Pro is €199 a month for 50,000. Enterprise is custom."
+        "a": "Each IMO is one lookup. The free plan includes 5 lookups a month. Starter is €49 a month for 5,000 lookups and Pro is €199 a month for 50,000. Enterprise is custom."
       }
     ],
     "related_statuses": [

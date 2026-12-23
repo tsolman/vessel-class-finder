@@ -359,8 +359,8 @@ describe("POST /resend-verification", () => {
 function mockUsageUnderLimit() {
   // subscription lookup — no subscription (free)
   mockQuery.mockResolvedValueOnce({ rows: [] });
-  // atomic check-and-charge UPSERT — succeeded, now at 11
-  mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 11 }] });
+  // atomic check-and-charge UPSERT — succeeded, now at 1
+  mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 1 }] });
 }
 
 describe("POST /vessels", () => {
@@ -447,7 +447,7 @@ describe("POST /vessels", () => {
     const upsert = mockQuery.mock.calls[2];
     expect(upsert[0]).toMatch(/INSERT INTO api_usage/);
     expect(upsert[1][2]).toBe(3); // cost
-    expect(upsert[1][3]).toBe(100); // free-tier limit enforced in SQL
+    expect(upsert[1][3]).toBe(5); // free-tier limit enforced in SQL
     expect(mockQuery.mock.calls[3][1]).toEqual([[1234567, 7654321, 9999999]]);
   });
 
@@ -455,7 +455,7 @@ describe("POST /vessels", () => {
     mockAuthMiddleware();
     mockQuery.mockResolvedValueOnce({ rows: [] }); // free plan
     mockQuery.mockResolvedValueOnce({ rows: [] }); // UPSERT refused: over limit
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 98 }] }); // current usage for the error
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 3 }] }); // current usage for the error
 
     const res = await request(app)
       .post("/vessels")
@@ -463,7 +463,7 @@ describe("POST /vessels", () => {
       .send({ imos: [1111111, 2222222, 3333333] });
 
     expect(res.status).toBe(429);
-    expect(res.body.usage).toBe(98);
+    expect(res.body.usage).toBe(3);
     expect(res.body.requested).toBe(3);
   });
 
@@ -478,12 +478,12 @@ describe("POST /vessels", () => {
 
   it("should return 429 when free tier limit is exceeded", async () => {
     mockAuthMiddleware();
-    // subscription lookup — no subscription (free, limit 100)
+    // subscription lookup — no subscription (free, limit 5)
     mockQuery.mockResolvedValueOnce({ rows: [] });
     // UPSERT refused: at limit
     mockQuery.mockResolvedValueOnce({ rows: [] });
     // current usage for the error body
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 100 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 5 }] });
 
     const res = await request(app)
       .post("/vessels")
@@ -493,8 +493,8 @@ describe("POST /vessels", () => {
     expect(res.status).toBe(429);
     expect(res.body.error).toMatch(/Monthly lookup limit reached/);
     expect(res.body.upgrade_url).toBe("https://vesselclassfinder.com/#pricing");
-    expect(res.body.usage).toBe(100);
-    expect(res.body.limit).toBe(100);
+    expect(res.body.usage).toBe(5);
+    expect(res.body.limit).toBe(5);
     expect(res.body.plan).toBe("free");
   });
 
@@ -527,15 +527,15 @@ describe("GET /usage", () => {
     // subscription lookup — none
     mockQuery.mockResolvedValueOnce({ rows: [] });
     // usage lookup
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 42 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 2 }] });
 
     const res = await request(app)
       .get("/usage")
       .set("x-api-key", VALID_API_KEY);
 
     expect(res.status).toBe(200);
-    expect(res.body.used).toBe(42);
-    expect(res.body.limit).toBe(100);
+    expect(res.body.used).toBe(2);
+    expect(res.body.limit).toBe(5);
     expect(res.body.plan).toBe("free");
     expect(res.body.month).toMatch(/^\d{4}-\d{2}$/);
   });
@@ -800,8 +800,8 @@ describe("usage alert emails", () => {
 
   it("emails once when a request crosses 80% of the plan", async () => {
     mockAuthMiddleware();
-    mockQuery.mockResolvedValueOnce({ rows: [] }); // free plan
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 81 }] }); // 79 -> 81 crosses 80
+    mockQuery.mockResolvedValueOnce({ rows: [{ plan: "starter", status: "active", expires_at: new Date(Date.now() + 86400000) }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 4001 }] }); // 3999 -> 4001 crosses 4000
     mockQuery.mockResolvedValueOnce({ rows: [{ email: "captain@vesselmail.io" }] }); // flag claimed
     mockQuery.mockResolvedValueOnce({ rows: [] }); // vessel query
 
@@ -820,14 +820,27 @@ describe("usage alert emails", () => {
 
   it("doesn't email when this month's alert was already sent", async () => {
     mockAuthMiddleware();
-    mockQuery.mockResolvedValueOnce({ rows: [] });
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 81 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ plan: "starter", status: "active", expires_at: new Date(Date.now() + 86400000) }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 4001 }] });
     mockQuery.mockResolvedValueOnce({ rows: [] }); // flag already set
     mockQuery.mockResolvedValueOnce({ rows: [] });
 
     await request(app).post("/vessels").set("x-api-key", VALID_API_KEY).send({ imos: [1234567, 7654321] });
     await flush();
 
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  it("skips the 80% email on the free plan, where it would arrive one lookup before the 100% one", async () => {
+    mockAuthMiddleware();
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // free plan
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 4 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [] }); // vessel query
+
+    await request(app).post("/vessels").set("x-api-key", VALID_API_KEY).send({ imos: [1234567] });
+    await flush();
+
+    expect(mockQuery).toHaveBeenCalledTimes(4);
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
@@ -847,13 +860,14 @@ describe("usage alert emails", () => {
     mockAuthMiddleware();
     mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({ rows: [] }); // refused: 20 IMOs don't fit
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 90 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 2 }] });
 
     const imos = Array.from({ length: 20 }, (_, i) => 1000000 + i);
     const res = await request(app).post("/vessels").set("x-api-key", VALID_API_KEY).send({ imos });
     await flush();
 
     expect(res.status).toBe(429);
+    expect(res.body.error).toMatch(/Monthly lookup limit reached: this request needs 20 lookups and you have 3 left/);
     expect(mockQuery).toHaveBeenCalledTimes(4);
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
@@ -862,7 +876,7 @@ describe("usage alert emails", () => {
     mockAuthMiddleware();
     mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({ rows: [] }); // refused
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 100 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 5 }] });
     mockQuery.mockResolvedValueOnce({ rows: [{ email: "captain@vesselmail.io" }] });
 
     const res = await request(app).post("/vessels").set("x-api-key", VALID_API_KEY).send({ imos: [1234567] });
@@ -1117,7 +1131,7 @@ describe("analytics", () => {
     mockAuthMiddleware();
     mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({ rows: [] });
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 100 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 5 }] });
     await request(app).post("/vessels").set("x-api-key", VALID_API_KEY).send({ imos: [1234567] });
 
     expect(events().map((e) => e.event)).toContain("usage_limit_reached");
@@ -1215,7 +1229,7 @@ describe("POST /mcp (remote MCP)", () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ user_id: "user-uuid" }] });
     mockQuery.mockResolvedValueOnce({ rows: [] });
     mockQuery.mockResolvedValueOnce({ rows: [] }); // refused
-    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 100 }] });
+    mockQuery.mockResolvedValueOnce({ rows: [{ request_count: 5 }] });
     const res = await callTool("lookup_vessels", { imos: ["9321483"] }, "good-key");
     expect(res.body.result.isError).toBe(true);
     expect(toolText(res)).toMatch(/limit reached/);

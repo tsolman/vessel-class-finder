@@ -155,8 +155,8 @@ const faqLd = (faq) => ({
 const cta = `
   <div class="cta-box">
     <h3>Check a whole fleet at once</h3>
-    <p>Free API key: 100 lookups a month, up to 100 IMO numbers per request. Paid plans from €49/month.</p>
-    <a href="/#signup" class="btn btn-primary">Get a free API key</a>
+    <p>Paid plans check up to 100 IMO numbers per request, from €49/month. A <a href="/#signup">free API key</a> gives you 5 lookups a month to try it.</p>
+    <a href="/#pricing" class="btn btn-primary">See plans</a>
   </div>`;
 
 function statusTable(s) {
@@ -195,7 +195,7 @@ function societyPage(soc) {
         { q: `Is this official ${soc.name} data?`,
           a: `It is ${soc.name}'s own data as published by IACS in its Vessels in Class dataset, refreshed weekly. It is not a substitute for class certificates or the society's own records, which remain authoritative.` },
         { q: `Can I get ${soc.name} class status through an API?`,
-          a: `Yes. POST a list of IMO numbers to /vessels with your API key and each result includes the class society code, status, survey dates and reason for the latest status change. The free tier includes 100 lookups a month.` },
+          a: `Yes. POST a list of IMO numbers to /vessels with your API key and each result includes the class society code, status, survey dates and reason for the latest status change. The free tier includes 5 lookups a month.` },
     ];
 
     const body = `
@@ -499,7 +499,7 @@ function mcpPage() {
       <tr><td><code>check_usage</code></td><td>Required</td><td>Your plan and lookups used and remaining this month</td></tr>
     </tbody>
   </table></div>
-  <p>All tools are read-only. Without a key, <code>lookup_vessel</code> uses a shared free daily allowance; with a key, every lookup counts against your plan (Free: 100 a month).</p>
+  <p>All tools are read-only. Without a key, <code>lookup_vessel</code> uses a shared free daily allowance; with a key, every lookup counts against your plan (Free: 5 a month).</p>
 
   <h2>Add it to Claude</h2>
   <ol>
@@ -569,7 +569,7 @@ function apiPage() {
   <h2 id="auth">Base URL and authentication</h2>
   <ul>
     <li><strong>Base URL:</strong> <code>${API}</code></li>
-    <li><strong>Auth:</strong> send your key in the <code>x-api-key</code> header. <a href="/#signup">Get a free key</a> (100 lookups a month).</li>
+    <li><strong>Auth:</strong> send your key in the <code>x-api-key</code> header. <a href="/#signup">Get a free key</a> (5 lookups a month).</li>
     <li><strong>Format:</strong> JSON in, JSON out. Send <code>Content-Type: application/json</code> with request bodies.</li>
   </ul>
 
@@ -617,7 +617,7 @@ function apiPage() {
   <h2 id="usage">Check your usage: <code>GET /usage</code></h2>
 <pre><code>curl ${API}/usage -H "x-api-key: YOUR_API_KEY"
 
-{"month": "2026-12", "used": 42, "limit": 100, "plan": "free"}</code></pre>
+{"month": "2026-12", "used": 3, "limit": 5, "plan": "free"}</code></pre>
   <p><code>limit</code> is <code>"unlimited"</code> on Enterprise. Counts reset at the start of each calendar month (UTC).</p>
 
   <h2 id="endpoints">All endpoints</h2>

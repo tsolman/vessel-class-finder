@@ -41,6 +41,7 @@
     try { localStorage.setItem(KEY, value); } catch (e) {}
     const banner = document.getElementById("cookie-banner");
     if (banner) banner.remove();
+    reserveSpace();
     if (value === "granted") {
       window["ga-disable-" + MEASUREMENT_ID] = false;
       loadGoogleTag();
@@ -49,6 +50,15 @@
       clearGoogleCookies();
     }
   }
+
+  // Tells the page how much of the bottom edge the banner covers (used on phones, see base.css).
+  function reserveSpace() {
+    const banner = document.getElementById("cookie-banner");
+    const root = document.documentElement.style;
+    if (banner) root.setProperty("--banner-h", banner.offsetHeight + 16 + "px");
+    else root.removeProperty("--banner-h");
+  }
+  window.addEventListener("resize", reserveSpace);
 
   function showBanner(focus) {
     let banner = document.getElementById("cookie-banner");
@@ -59,7 +69,7 @@
       banner.setAttribute("aria-label", "Cookie choice");
       banner.innerHTML =
         '<p>Can we use Google Analytics cookies to see how the site is used? ' +
-        'The site works the same either way. <a href="/terms.html#cookies">Learn more</a></p>' +
+        'It works the same either way. <a href="/terms.html#cookies">Learn more</a></p>' +
         '<div class="cookie-actions">' +
         '<button type="button" class="btn btn-secondary btn-sm" data-choice="denied">Decline</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-choice="granted">Accept</button></div>';
@@ -68,6 +78,7 @@
         if (button) choose(button.dataset.choice);
       });
       document.body.appendChild(banner);
+      reserveSpace();
     }
     if (focus) banner.querySelector("button").focus();
   }

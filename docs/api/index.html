@@ -112,7 +112,7 @@
   <h2 id="auth">Base URL and authentication</h2>
   <ul>
     <li><strong>Base URL:</strong> <code>https://api.vesselclassfinder.com</code></li>
-    <li><strong>Auth:</strong> send your key in the <code>x-api-key</code> header. <a href="/#signup">Get a free key</a> (100 lookups a month).</li>
+    <li><strong>Auth:</strong> send your key in the <code>x-api-key</code> header. <a href="/#signup">Get a free key</a> (5 lookups a month).</li>
     <li><strong>Format:</strong> JSON in, JSON out. Send <code>Content-Type: application/json</code> with request bodies.</li>
   </ul>
 
@@ -160,7 +160,7 @@
   <h2 id="usage">Check your usage: <code>GET /usage</code></h2>
 <pre><code>curl https://api.vesselclassfinder.com/usage -H "x-api-key: YOUR_API_KEY"
 
-{"month": "2026-12", "used": 42, "limit": 100, "plan": "free"}</code></pre>
+{"month": "2026-12", "used": 3, "limit": 5, "plan": "free"}</code></pre>
   <p><code>limit</code> is <code>"unlimited"</code> on Enterprise. Counts reset at the start of each calendar month (UTC).</p>
 
   <h2 id="endpoints">All endpoints</h2>
@@ -198,8 +198,8 @@
 
   <div class="cta-box">
     <h3>Check a whole fleet at once</h3>
-    <p>Free API key: 100 lookups a month, up to 100 IMO numbers per request. Paid plans from €49/month.</p>
-    <a href="/#signup" class="btn btn-primary">Get a free API key</a>
+    <p>Paid plans check up to 100 IMO numbers per request, from €49/month. A <a href="/#signup">free API key</a> gives you 5 lookups a month to try it.</p>
+    <a href="/#pricing" class="btn btn-primary">See plans</a>
   </div>
 
   <h2>Frequently asked questions</h2>

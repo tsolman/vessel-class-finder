@@ -840,7 +840,7 @@ const IN_CLASS = ["Delivered", "Reinstated", "Reassigned"];
 
 // Example links type the IMO in quickly, then look it up.
 async function demoExample(imo) {
-  if (typing) return;
+  if (typing || document.getElementById("demo-btn").classList.contains("is-loading")) return;
   const input = document.getElementById("demo-imo");
   demoSource = "example";
   if (reduceMotion.matches) {
@@ -897,6 +897,20 @@ function emptyHtml(imo) {
     '<p>Or try <button type="button" class="linklike" onclick="demoExample(\'9811000\')">Ever Given</button>.</p></div>';
 }
 
+// A lookup without an answer must never leave another ship's record on screen.
+function uncheckedHtml(imo) {
+  return '<div class="record-empty"><p class="empty-title">' + (imo ? "IMO " + escapeHtml(imo) + " was not checked" : "Not checked") + "</p>" +
+    "<p>" + (imo ? "The lookup didn't finish, so this says nothing about the ship's class status." : "Enter a 7-digit IMO number to see a ship's record.") + "</p></div>";
+}
+
+// Replaces the card at once, with no fade and no scrolling. The button and the
+// message under the field announce loading and errors, so loading text is hidden from screen readers.
+function setCard(html) {
+  const card = document.getElementById("record");
+  card.classList.remove("is-intro", "rows-in");
+  document.getElementById("record-body").innerHTML = html;
+}
+
 // Old content fades out, the new record's rows come in top to bottom.
 async function showInCard(html) {
   const card = document.getElementById("record");
@@ -920,6 +934,7 @@ async function runDemo(e) {
   if (btn.classList.contains("is-loading")) return;
   if (!/^\d{7}$/.test(imo)) {
     demoMessage("IMO numbers have 7 digits.");
+    setCard(uncheckedHtml());
     if (!reduceMotion.matches) {
       row.classList.remove("is-shake"); void row.offsetWidth; row.classList.add("is-shake");
       row.addEventListener("animationend", () => row.classList.remove("is-shake"), { once: true });
@@ -930,16 +945,18 @@ async function runDemo(e) {
   btn.disabled = true;
   btn.classList.add("is-loading");
   document.getElementById("demo-status").textContent = "Looking up";
+  setCard('<div class="record-empty" aria-hidden="true"><p class="empty-title">Looking up IMO ' + escapeHtml(imo) + "&hellip;</p></div>");
+  const fail = (html) => { setCard(uncheckedHtml(imo)); demoMessage(html); };
   try {
     const res = await fetch(API + "/demo/" + imo);
-    const data = await res.json();
+    const data = res.ok ? await res.json() : null;
     window.vcfTrack("demo_lookup", { result: res.ok ? "found" : res.status === 404 ? "not_found" : res.status === 429 ? "rate_limited" : "error", source });
     if (res.ok) await showInCard(recordHtml(data));
     else if (res.status === 404) await showInCard(emptyHtml(imo));
-    else if (res.status === 429) demoMessage('Demo limit reached. <a href="#signup">Get a free API key</a> for 100 lookups a month.');
-    else demoMessage(escapeHtml(data.error || "Lookup failed."));
+    else if (res.status === 429) fail('Demo limit reached. <a href="#signup">Get a free API key</a> for 100 lookups a month.');
+    else fail("The lookup failed on our side. Please try again in a moment.");
   } catch (err) {
-    demoMessage("Network error. Please try again.");
+    fail("We couldn't reach the server. Check your connection and try again.");
   } finally {
     btn.disabled = false;
     btn.classList.remove("is-loading");

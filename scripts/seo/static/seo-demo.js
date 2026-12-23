@@ -19,6 +19,8 @@
 
       button.disabled = true;
       button.textContent = "Looking up...";
+      // Clear the previous ship at once, so its record never sits under a new IMO.
+      out.innerHTML = "<p>Looking up IMO " + imo + "...</p>";
       try {
         const res = await fetch(API + "/demo/" + imo);
         const data = await res.json();

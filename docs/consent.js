@@ -68,8 +68,8 @@
       banner.className = "cookie-banner";
       banner.setAttribute("aria-label", "Cookie choice");
       banner.innerHTML =
-        '<p>Can we use Google Analytics cookies? ' +
-        'The site works the same either way. <a href="/terms.html#cookies">Learn more</a></p>' +
+        '<p>Can we use Google Analytics cookies to see how the site is used? ' +
+        'It works the same either way. <a href="/terms.html#cookies">Learn more</a></p>' +
         '<div class="cookie-actions">' +
         '<button type="button" class="btn btn-secondary btn-sm" data-choice="denied">Decline</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-choice="granted">Accept</button></div>';

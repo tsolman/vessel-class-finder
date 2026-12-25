@@ -39,6 +39,7 @@ mountMcp(app, {
     chargeLookups: (...args) => chargeLookups(...args),
     track: (...args) => track(...args),
     logRequest: (row) => requestLog.write(row),
+    getMcpPosthog: () => mcpPosthog,
 });
 
 app.use(express.json());
@@ -86,9 +87,12 @@ const STRIPE_PRICES = {
 
 // 📌 Product analytics — disabled until POSTHOG_KEY is set. Events are keyed by the
 // user's UUID (never the email), matching the id the website identifies with.
-const posthog = process.env.POSTHOG_KEY
+const createPosthog = () => process.env.POSTHOG_KEY
     ? new PostHog(process.env.POSTHOG_KEY, { host: process.env.POSTHOG_HOST || "https://eu.i.posthog.com", disableGeoip: true })
     : null;
+const posthog = createPosthog();
+// @posthog/mcp relabels every event its client sends, so MCP analytics gets its own client.
+const mcpPosthog = createPosthog();
 
 function track(userId, event, properties = {}) {
     if (!posthog || !userId) return;
@@ -1199,7 +1203,7 @@ if (process.env.NODE_ENV !== "test") {
         app.listen(PORT, () => console.log(`🚀 API running on port ${PORT}`));
         // Railway sends SIGTERM on redeploy; flush queued analytics events before exiting.
         process.on("SIGTERM", async () => {
-            if (posthog) await posthog.shutdown().catch(() => {});
+            await Promise.all([posthog, mcpPosthog].map((client) => client?.shutdown().catch(() => {})));
             process.exit(0);
         });
         pruneOldUsage();

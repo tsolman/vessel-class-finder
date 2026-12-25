@@ -148,3 +148,50 @@ describe("rapidapiFromHeaders", () => {
     expect(rapidapiFromHeaders({ "x-rapidapi-user": "alice" }, "placeholder-secret")).toBeNull();
   });
 });
+
+describe("PostHog MCP analytics", () => {
+  function makeAnalytics() {
+    const events = [];
+    return { events, client: { capture: (e) => events.push(e), flush: async () => {}, shutdown: async () => {} } };
+  }
+  const analyticsApp = (client) => {
+    const app = express();
+    mountMcp(app, { pool: { query }, chargeLookups, track, logRequest, getMcpPosthog: () => client });
+    return app;
+  };
+  const toolCall = async (events) => {
+    await vi.waitFor(() => expect(events.some((e) => e.event === "$mcp_tool_call")).toBe(true));
+    return events.find((e) => e.event === "$mcp_tool_call");
+  };
+
+  it("sends $mcp_tool_call without the IMO number or the result", async () => {
+    const { events, client } = makeAnalytics();
+    query.mockResolvedValueOnce({ rows: [{ imo: "9321483", vessel_name: "SECRET SHIP", class: "ABS", status: "Delivered" }] });
+    await post(analyticsApp(client), rpc("tools/call", { name: "lookup_vessel", arguments: { imo: "9321483" } }), "Claude-User");
+    expect((await toolCall(events)).properties).toMatchObject({ $mcp_tool_name: "lookup_vessel", $mcp_is_error: false });
+    expect(JSON.stringify(events)).not.toMatch(/9321483|SECRET SHIP/);
+  });
+
+  it("keeps rejected input out of failed-call events", async () => {
+    const { events, client } = makeAnalytics();
+    await post(analyticsApp(client), rpc("tools/call", { name: "lookup_vessel", arguments: { imo: "BADIMO77" } }));
+    expect((await toolCall(events)).properties.$mcp_is_error).toBe(true);
+    expect(JSON.stringify(events)).not.toContain("BADIMO77");
+  });
+
+  it("identifies calls made with an API key by user id, never by the key", async () => {
+    const { events, client } = makeAnalytics();
+    query.mockResolvedValueOnce({ rows: [{ user_id: "user-uuid" }] });
+    chargeLookups.mockResolvedValueOnce({ ok: true, plan: "free", limit: 5, used: 0 });
+    await post(analyticsApp(client), rpc("tools/call", { name: "check_usage", arguments: {} })).set("x-api-key", "placeholder-key");
+    expect((await toolCall(events)).distinctId).toBe("user-uuid");
+    expect(JSON.stringify(events)).not.toContain("placeholder-key");
+  });
+
+  it("leaves the advertised tools unchanged", async () => {
+    const { client } = makeAnalytics();
+    const plain = await post(makeApp(), rpc("tools/list"));
+    const instrumented = await post(analyticsApp(client), rpc("tools/list"));
+    expect(instrumented.body).toEqual(plain.body);
+  });
+});

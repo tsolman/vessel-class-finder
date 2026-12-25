@@ -10,6 +10,7 @@ import rateLimit from "express-rate-limit";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
+import { instrument } from "@posthog/mcp";
 import { enrichVessel, normalizeImo, normalizeImos } from "./mcp/src/client.js";
 import { clip, clientFromUserAgent, logOnFinish } from "./attribution.js";
 
@@ -78,6 +79,23 @@ export function describeMcpRequest(body, userAgent) {
         client_name: clip(clientInfo?.name, 100) ?? clientFromUserAgent(userAgent),
         client_version: clip(clientInfo?.version, 50),
     };
+}
+
+// PostHog MCP analytics ($mcp_tool_call etc.). No arguments are added to the tools, so the
+// tool list stays as reviewed for the ChatGPT and Claude directories. IMO numbers, results
+// and error text are stripped, as docs/terms.html#mcp promises.
+function instrumentServer(server, posthog, userId) {
+    instrument(server, posthog, {
+        context: false,
+        captureModel: false,
+        enableConversationId: false,
+        enableExceptionAutocapture: false,
+        identify: async () => (userId ? { distinctId: String(userId) } : null),
+        beforeSend: (event) => {
+            const { $mcp_parameters, $mcp_response, $mcp_error_message, ...properties } = event.properties ?? {};
+            return { ...event, properties };
+        },
+    });
 }
 
 function buildServer({ pool, userId, chargeLookups, track, attr }) {
@@ -172,7 +190,7 @@ function buildServer({ pool, userId, chargeLookups, track, attr }) {
     return server;
 }
 
-export function mountMcp(app, { pool, chargeLookups, track, logRequest = () => {} }) {
+export function mountMcp(app, { pool, chargeLookups, track, logRequest = () => {}, getMcpPosthog = () => null }) {
     // All claude.ai traffic shares Anthropic's IPs, so this per-IP limit is only a flood guard.
     const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 1000, standardHeaders: true, legacyHeaders: false });
 
@@ -203,6 +221,8 @@ export function mountMcp(app, { pool, chargeLookups, track, logRequest = () => {
                 track(userId || "mcp-public", "mcp_initialize", { client_name: attr.client_name, client_version: attr.client_version, authenticated: Boolean(userId) });
             }
             const server = buildServer({ pool, userId, chargeLookups, track, attr });
+            const mcpPosthog = getMcpPosthog();
+            if (mcpPosthog) instrumentServer(server, mcpPosthog, userId);
             const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
             res.on("close", () => { transport.close(); server.close(); });
             await server.connect(transport);

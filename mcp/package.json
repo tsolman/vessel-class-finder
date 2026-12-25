@@ -40,8 +40,8 @@
     "url": "https://github.com/tsolman/vessel-class-finder/issues"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.31.0",
-    "zod": "^4.6.5"
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "vitest": "^5.0.3"

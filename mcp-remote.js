@@ -101,7 +101,9 @@ function instrumentServer(server, posthog, userId) {
 function buildServer({ pool, userId, chargeLookups, track, attr }) {
     // Analytics properties shared by every tool event of this request.
     const clientProps = () => ({ client_name: attr.client_name, client_version: attr.client_version, authenticated: Boolean(userId) });
-    const server = new McpServer({ name: "vessel-class-finder", version: "1.0.0" });
+    // Caps array items + object keys per tool call (GHSA-46jr-4wx8-v453: the SDK has no limit by default).
+    // Well above the 100-IMO batch limit, so slightly oversized batches still get the clearer schema error.
+    const server = new McpServer({ name: "vessel-class-finder", version: "1.0.0" }, { maxToolInputElements: 1000 });
     const needKey = () => new ToolError(
         "This tool needs a Vessel Class Finder API key, sent as a Bearer token or x-api-key header by a client that supports custom headers. " +
         `Single-ship lookups work without a key. API key and plan details: ${PLANS_URL}`

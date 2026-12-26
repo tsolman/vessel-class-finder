@@ -41,7 +41,7 @@ vi.mock("pg", () => {
   return { default: { Pool, Client } };
 });
 
-const { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, saveToDatabase, parseCsv, run } =
+const { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, hasEnoughShips, saveToDatabase, parseCsv, run } =
   await import("./app.js");
 
 // ─── formatDate ─────────────────────────────────────────────────────────────
@@ -232,7 +232,7 @@ describe("saveToDatabase", () => {
       },
     ];
 
-    await saveToDatabase(sampleData);
+    expect(await saveToDatabase(sampleData)).toBe(true);
 
     const queryTexts = mockClient.query.mock.calls.map((c) => c[0]);
 
@@ -266,5 +266,30 @@ describe("saveToDatabase", () => {
 
     // Client is always released
     expect(mockClient.release).toHaveBeenCalled();
+  });
+
+  it("rolls back and reports failure when a query fails", async () => {
+    mockClient.query.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("no connection"));
+    expect(await saveToDatabase([{ imo: "1234567", ship_name: "TEST VESSEL" }])).toBe(false);
+    const queryTexts = mockClient.query.mock.calls.map((c) => c[0]);
+    expect(queryTexts).toContain("ROLLBACK;");
+    expect(queryTexts).not.toContain("COMMIT;");
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+});
+
+// ─── hasEnoughShips ─────────────────────────────────────────────────────────
+describe("hasEnoughShips", () => {
+  const ships = (n, copies = 1) =>
+    Array.from({ length: n * copies }, (_, i) => ({ imo: String(1000000 + (i % n)), ship_name: "SHIP" }));
+
+  it("accepts a full file and rejects an empty or partial one", () => {
+    expect(hasEnoughShips(ships(50000))).toBe(true);
+    expect(hasEnoughShips(ships(49999))).toBe(false);
+    expect(hasEnoughShips([])).toBe(false);
+  });
+
+  it("counts ships, not rows", () => {
+    expect(hasEnoughShips(ships(30000, 2))).toBe(false);
   });
 });

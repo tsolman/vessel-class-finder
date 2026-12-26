@@ -116,6 +116,14 @@ This will:
 3. Load all records into PostgreSQL using a staging table (zero-downtime swap)
 4. Schedule automatic weekly refresh (Sundays at 2:00 AM)
 
+To refresh once and exit, for example from a scheduler:
+
+```bash
+npm run refresh
+```
+
+It exits with code 1 when the data was not refreshed. A file with fewer than 50,000 ships is rejected, so a broken download never replaces the live table.
+
 ## Starting the API Server
 
 ```bash

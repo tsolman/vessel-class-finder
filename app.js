@@ -201,7 +201,7 @@ function pickLatestRecords(data) {
     return [...latestByImo.values()];
 }
 
-// Function to save data into PostgreSQL
+// Function to save data into PostgreSQL. Returns whether the new data went live.
 async function saveToDatabase(data) {
     const client = await pool.connect();
     const batchSize = 500; // Insert 500 records at a time
@@ -264,9 +264,11 @@ async function saveToDatabase(data) {
 
         await client.query("COMMIT;");
         console.log(`✅ Successfully saved ${uniqueData.length} records to the database.`);
+        return true;
     } catch (error) {
         await client.query("ROLLBACK;"); // Rollback in case of error
         console.error("❌ Error saving to database:", error.message);
+        return false;
     } finally {
         client.release();
     }
@@ -283,39 +285,70 @@ async function cleanupFiles(zipPath, extractDir) {
     }
 }
 
-// Main function to execute all steps
+// The IACS file has about 60,000 ships. Far fewer means a broken or partial file, which must
+// not replace the live table.
+const MIN_SHIPS = 50000;
+
+function hasEnoughShips(data) {
+    const ships = pickLatestRecords(data).length;
+    if (ships >= MIN_SHIPS) return true;
+    console.error(`❌ Only ${ships} ships in the file, expected at least ${MIN_SHIPS}. Keeping the current data.`);
+    return false;
+}
+
+// Main function to execute all steps. Returns whether the data was refreshed.
 async function run() {
     const zipPath = "./equasis_data.zip";
     const extractDir = "./equasis_extracted";
     const start = performance.now();
     console.log("🚀 Starting Equasis Scraper...");
     const equasisUrl = await getLatestEquasisFileUrl();
-    if (!equasisUrl) return;
+    if (!equasisUrl) return false;
 
     await downloadFile(equasisUrl, zipPath);
     const extractedCsvFile = await extractZip(zipPath, extractDir);
 
+    let saved = false;
     if (extractedCsvFile) {
         const parsedData = await parseCsv(extractedCsvFile);
         console.log(`📊 Parsed ${parsedData.length} records from CSV.`);
 
-        await saveToDatabase(parsedData);
+        saved = hasEnoughShips(parsedData) && (await saveToDatabase(parsedData));
         await cleanupFiles(zipPath, extractDir);
     }
     const end = performance.now();
     console.log(`Finished class finder process!  (${((end - start) / 1000).toFixed(1)}s)`);
-
+    return saved;
 }
 
-export { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, saveToDatabase, parseCsv, run };
+// `node app.js --once`: refresh once and exit, for a scheduler such as a Railway cron service. The exit code
+// is 1 when nothing was refreshed, so the run shows up as failed. The time limit is there because a run that
+// never ends would make the scheduler skip the next ones.
+const ONCE_TIMEOUT_MS = 10 * 60 * 1000;
 
-// Execute the scraper immediately on startup
-if (process.env.NODE_ENV !== "test") run();
-
-// Schedule weekly refresh: every Sunday at 2:00 AM
-if (process.env.NODE_ENV !== "test") {
-    cron.schedule("0 2 * * 0", () => {
-        console.log("🕐 Scheduled data refresh starting...");
-        run();
+async function runOnce() {
+    setTimeout(() => {
+        console.error("❌ The refresh took too long, giving up.");
+        process.exit(1);
+    }, ONCE_TIMEOUT_MS).unref();
+    const refreshed = await run().catch((error) => {
+        console.error("❌ Refresh failed:", error.message);
+        return false;
     });
+    process.exit(refreshed ? 0 : 1);
+}
+
+export { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, hasEnoughShips, saveToDatabase, parseCsv, run };
+
+if (process.env.NODE_ENV !== "test") {
+    if (process.argv.includes("--once")) {
+        runOnce();
+    } else {
+        // Execute the scraper immediately on startup, then every Sunday at 2:00 AM
+        run();
+        cron.schedule("0 2 * * 0", () => {
+            console.log("🕐 Scheduled data refresh starting...");
+            run();
+        });
+    }
 }

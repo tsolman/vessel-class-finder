@@ -41,7 +41,7 @@ vi.mock("pg", () => {
   return { default: { Pool, Client } };
 });
 
-const { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestRecords, saveToDatabase, parseCsv, run } =
+const { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, saveToDatabase, parseCsv, run } =
   await import("./app.js");
 
 // ─── formatDate ─────────────────────────────────────────────────────────────
@@ -107,6 +107,7 @@ describe("findZipLinksInPayload", () => {
     expect(links).toContainEqual({
       url: "https://iacs.s3.af-south-1.amazonaws.com/wp-content/uploads/2026/09/18110306/EquasisToIACS_20260918_976.zip",
       version: 976,
+      revision: 0,
     });
     expect(links.map((l) => l.version)).toContain(975);
   });
@@ -118,7 +119,33 @@ describe("findZipLinksInPayload", () => {
 
   it("deduplicates repeated URLs", () => {
     const url = "https://iacs.org.uk/files/EquasisToIACS_20260918_976.zip";
-    expect(findZipLinksInPayload(`"${url}" "${url}"`)).toEqual([{ url, version: 976 }]);
+    expect(findZipLinksInPayload(`"${url}" "${url}"`)).toEqual([{ url, version: 976, revision: 0 }]);
+  });
+
+  it("finds file names with a revision suffix, as IACS publishes them since December 2026", () => {
+    const base = "https://iacs.s3.af-south-1.amazonaws.com/wp-content/uploads/2026/12";
+    const html =
+      `{file:"${base}/17070151/EquasisToIACS_20261204_989-2.zip"},` +
+      `{file:"${base.replaceAll("/", "\\u002F")}\\u002F17134135\\u002FEquasisToIACS_20261217_991-1.zip"}`;
+    expect(findZipLinksInPayload(html)).toEqual([
+      { url: `${base}/17070151/EquasisToIACS_20261204_989-2.zip`, version: 989, revision: 2 },
+      { url: `${base}/17134135/EquasisToIACS_20261217_991-1.zip`, version: 991, revision: 1 },
+    ]);
+  });
+});
+
+// ─── pickLatestFile ─────────────────────────────────────────────────────────
+describe("pickLatestFile", () => {
+  const pick = (...names) =>
+    pickLatestFile(findZipLinksInPayload(names.map((n) => `"https://iacs.org.uk/${n}.zip"`).join(" "))).url;
+
+  it("prefers the higher version over a higher revision", () => {
+    expect(pick("E_20261204_989-2", "E_20261217_991-1", "E_20261211_990-1")).toContain("_991-1.zip");
+    expect(pick("E_20261204_989-2", "E_20261217_991")).toContain("_991.zip");
+  });
+
+  it("prefers the newest revision of the same version, compared as numbers", () => {
+    expect(pick("E_20261217_991", "E_20261217_991-10", "E_20261217_991-9")).toContain("_991-10.zip");
   });
 });
 

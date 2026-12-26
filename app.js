@@ -23,12 +23,23 @@ const pool = new Pool({
     ssl: { rejectUnauthorized: false }
 });
 
-// Find "EquasisToIACS_<date>_<version>.zip" URLs anywhere in the page source (e.g. serialized Nuxt data,
-// where "/" may be escaped as "\u002F"), returning { url, version } like the <a>-tag scan
+// "..._<version>.zip" or, when IACS uploads a file again, "..._<version>-<revision>.zip"
+function parseZipVersion(url) {
+    const match = url.match(/_(\d+)(?:-(\d+))?\.zip$/);
+    return match && { version: parseInt(match[1], 10), revision: parseInt(match[2] || "0", 10) };
+}
+
+// Newest file first by version, then by revision of the same version
+function pickLatestFile(fileLinks) {
+    return [...fileLinks].sort((a, b) => b.version - a.version || b.revision - a.revision)[0];
+}
+
+// Find "EquasisToIACS_<date>_<version>[-<revision>].zip" URLs anywhere in the page source (e.g. serialized Nuxt data,
+// where "/" may be escaped as "\u002F"), returning { url, version, revision } like the <a>-tag scan
 function findZipLinksInPayload(html) {
     const source = String(html || "").replace(/\\u002F/gi, "/");
-    const urls = new Set(source.match(/https?:\/\/[^"'\s<>]+?_\d+\.zip/g) || []);
-    return [...urls].map((url) => ({ url, version: parseInt(url.match(/_(\d+)\.zip$/)[1], 10) }));
+    const urls = new Set(source.match(/https?:\/\/[^"'\s<>]+?_\d+(?:-\d+)?\.zip/g) || []);
+    return [...urls].map((url) => ({ url, ...parseZipVersion(url) }));
 }
 
 // Function to scrape and get the latest Equasis CSV file URL
@@ -44,9 +55,9 @@ async function getLatestEquasisFileUrl() {
             const link = $(element).attr("href");
 
             if (text.includes("download file") && link.endsWith(".zip")) {
-                const match = link.match(/_(\d+)\.zip$/); // Extract number at the end
-                if (match) {
-                    fileLinks.push({ url: link.startsWith("http") ? link : "https://iacs.org.uk" + link, version: parseInt(match[1], 10) });
+                const parsed = parseZipVersion(link);
+                if (parsed) {
+                    fileLinks.push({ url: link.startsWith("http") ? link : "https://iacs.org.uk" + link, ...parsed });
                 }
             }
         });
@@ -60,9 +71,7 @@ async function getLatestEquasisFileUrl() {
             throw new Error("❌ No Equasis Data file found.");
         }
 
-        // Sort by version number and pick the latest
-        fileLinks.sort((a, b) => b.version - a.version);
-        const latestFile = fileLinks[0];
+        const latestFile = pickLatestFile(fileLinks);
 
         console.log(`✅ Found latest Equasis Data URL: ${latestFile.url}`);
         return latestFile.url;
@@ -298,7 +307,7 @@ async function run() {
 
 }
 
-export { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestRecords, saveToDatabase, parseCsv, run };
+export { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, saveToDatabase, parseCsv, run };
 
 // Execute the scraper immediately on startup
 if (process.env.NODE_ENV !== "test") run();

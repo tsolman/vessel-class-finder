@@ -187,6 +187,47 @@ describe("pickLatestRecords", () => {
     expect(pickLatestRecords([newer, older])).toEqual([newer]);
   });
 
+  // Societies send their lists on different days, so the row stamps of two societies say nothing about each other
+  describe("ships listed by several societies", () => {
+    const kr = row({ class: "KR", update_date: "03/12/26", date_of_latest_status: "13/02/2025" });
+    const nkk = row({ class: "NKK", update_date: "17/12/26", date_of_latest_status: "13/02/2025" });
+    const pickBothWays = (...rows) => {
+      const pick = (list) => pickLatestRecords(list).sort((a, b) => a.imo.localeCompare(b.imo));
+      const picked = pick(rows);
+      expect(pick([...rows].reverse())).toEqual(picked);
+      return picked;
+    };
+
+    it("keeps the society that classes the ship over a withdrawal in a list sent later", () => {
+      const withdrawn = { ...nkk, status: "Withdrawn", reason_for_status: "Transfer of class to another IACS member" };
+      expect(pickBothWays(withdrawn, kr)).toEqual([kr]);
+    });
+
+    it("keeps the newest status when two societies list the ship as in class", () => {
+      const newer = { ...kr, date_of_latest_status: "03/11/2025" };
+      expect(pickBothWays(nkk, newer)).toEqual([newer]);
+    });
+
+    it("ignores a society that dropped the ship from its list, even without a withdrawal", () => {
+      const dropped = { ...kr, update_date: "01/06/26", date_of_latest_status: "01/05/2026" };
+      const otherKrShip = row({ imo: "1111111", class: "KR", update_date: "03/12/26" });
+      expect(pickBothWays(dropped, nkk, otherKrShip)).toContainEqual(nkk);
+    });
+
+    it("does not revive a dropped record when the only current one is a withdrawal", () => {
+      const dropped = { ...kr, update_date: "01/06/26" };
+      const withdrawn = { ...nkk, status: "Withdrawn" };
+      const otherKrShip = row({ imo: "1111111", class: "KR", update_date: "03/12/26" });
+      expect(pickBothWays(dropped, withdrawn, otherKrShip)).toContainEqual(withdrawn);
+    });
+
+    it("uses only the newest record of each society", () => {
+      const before = { ...kr, update_date: "20/11/26" };
+      const after = { ...kr, status: "Withdrawn", date_of_latest_status: "01/12/2026" };
+      expect(pickBothWays(before, after, nkk)).toEqual([nkk]);
+    });
+  });
+
   it("skips records without IMO or ship name and keeps one record per IMO", () => {
     const result = pickLatestRecords([
       row({ imo: "" }),

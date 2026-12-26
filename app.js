@@ -172,15 +172,8 @@ function sortableDate(value) {
     return `${year}${match[2]}${match[1]}`;
 }
 
-// Is record `a` more recent than record `b`? Newest row stamp first, then an active record over a
-// withdrawn one (class transfer reported in the same update), then latest status / survey dates.
-function isMoreRecent(a, b) {
-    const keys = [
-        (r) => sortableDate(r.update_date),
-        (r) => (r.status === "Withdrawn" ? "0" : "1"),
-        (r) => sortableDate(r.date_of_latest_status),
-        (r) => sortableDate(r.date_of_survey),
-    ];
+// Compare two records key by key: true when `a` has the higher value in the first key that differs
+function ranksHigher(a, b, keys) {
     for (const key of keys) {
         const [ka, kb] = [key(a), key(b)];
         if (ka !== kb) return ka > kb;
@@ -188,17 +181,61 @@ function isMoreRecent(a, b) {
     return false;
 }
 
-// The IACS file has one row per survey cycle / class society, oldest first, so a vessel can appear
-// several times. Keep the most recent row per IMO (keeping the first one served expired survey cycles
-// and, after a class transfer, the previous society).
+// Is record `a` more recent than record `b`? Newest row stamp first, then an active record over a
+// withdrawn one (class transfer reported in the same update), then latest status / survey dates.
+const isMoreRecent = (a, b) => ranksHigher(a, b, [
+    (r) => sortableDate(r.update_date),
+    (r) => (r.status === "Withdrawn" ? "0" : "1"),
+    (r) => sortableDate(r.date_of_latest_status),
+    (r) => sortableDate(r.date_of_survey),
+]);
+
+// Between societies that class the ship now, the latest status change wins
+const hasNewerStatus = (a, b) => ranksHigher(a, b, [
+    (r) => sortableDate(r.date_of_latest_status),
+    (r) => sortableDate(r.date_of_survey),
+    (r) => sortableDate(r.update_date),
+]);
+
+// A society stamps every ship on its list each time it sends the list. When a ship leaves the list, its stamp
+// stays behind, so a record this much older than the society's newest stamp is no longer on the list.
+const LISTED_WITHIN_DAYS = 30;
+
+function daysBetween(older, newer) {
+    const time = (d) => Date.UTC(d.slice(0, 4), d.slice(4, 6) - 1, d.slice(6, 8));
+    return (time(newer) - time(older)) / 86400000;
+}
+
+// The IACS file has one row per survey cycle / class society, oldest first, so a vessel can appear several
+// times. Keep one row per IMO: the newest row of a society that classes the ship now, or else the newest row
+// of all. Row stamps are only comparable within a society: across societies they tell who sent a list last, so
+// comparing them reported the old society's withdrawal instead of the new society's class.
 function pickLatestRecords(data) {
-    const latestByImo = new Map();
+    const newestStamp = new Map(); // society -> its newest stamp
+    const recordsByImo = new Map(); // IMO -> society -> its newest record of the ship
     for (const vessel of data) {
         if (!vessel.imo || !vessel.ship_name) continue; // Skip records with missing IMO or vessel name
-        const current = latestByImo.get(vessel.imo);
-        if (!current || isMoreRecent(vessel, current)) latestByImo.set(vessel.imo, vessel);
+        const stamp = sortableDate(vessel.update_date);
+        if (stamp > (newestStamp.get(vessel.class) || "")) newestStamp.set(vessel.class, stamp);
+
+        if (!recordsByImo.has(vessel.imo)) recordsByImo.set(vessel.imo, new Map());
+        const bySociety = recordsByImo.get(vessel.imo);
+        const current = bySociety.get(vessel.class);
+        if (!current || isMoreRecent(vessel, current)) bySociety.set(vessel.class, vessel);
     }
-    return [...latestByImo.values()];
+
+    const classesShipNow = (record) => {
+        const stamp = sortableDate(record.update_date);
+        return record.status !== "Withdrawn" && stamp !== ""
+            && daysBetween(stamp, newestStamp.get(record.class)) <= LISTED_WITHIN_DAYS;
+    };
+    const best = (records, isBetter) => records.reduce((a, b) => (isBetter(b, a) ? b : a));
+
+    return [...recordsByImo.values()].map((bySociety) => {
+        const records = [...bySociety.values()];
+        const current = records.filter(classesShipNow);
+        return current.length > 0 ? best(current, hasNewerStatus) : best(records, isMoreRecent);
+    });
 }
 
 // Function to save data into PostgreSQL. Returns whether the new data went live.

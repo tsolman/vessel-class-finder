@@ -195,3 +195,20 @@ describe("PostHog MCP analytics", () => {
     expect(instrumented.body).toEqual(plain.body);
   });
 });
+
+describe("MCP input size limit", () => {
+  const batch = (n) => post(makeApp(), rpc("tools/call", { name: "lookup_vessels", arguments: { imos: Array(n).fill("9321483") } }));
+
+  it("rejects oversized tool input before validating every element", async () => {
+    const res = await batch(5000);
+    expect(res.body.result.isError).toBe(true);
+    expect(res.body.result.content[0].text).toMatch(/1000/);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("still names the 100-ship limit for slightly oversized batches", async () => {
+    const res = await batch(101);
+    expect(res.body.result.isError).toBe(true);
+    expect(res.body.result.content[0].text).toMatch(/100\b/);
+  });
+});

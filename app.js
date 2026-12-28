@@ -9,6 +9,7 @@ import fsExtra from "fs-extra";
 import csvParser from "csv-parser"; // CSV parsing module
 import { performance } from "perf_hooks";
 import cron from "node-cron";
+import { Resend } from "resend";
 
 const { Pool, Client } = pkg;
 dotenv.config({ path: "./.env.local" });
@@ -22,6 +23,14 @@ const pool = new Pool({
     port: process.env.DB_PORT,
     ssl: { rejectUnauthorized: false }
 });
+
+// What went wrong in this refresh, for the alert email
+const problems = [];
+
+function reportProblem(message) {
+    console.error(`❌ ${message}`);
+    problems.push(message);
+}
 
 // "..._<version>.zip" or, when IACS uploads a file again, "..._<version>-<revision>.zip"
 function parseZipVersion(url) {
@@ -68,7 +77,7 @@ async function getLatestEquasisFileUrl() {
         }
 
         if (fileLinks.length === 0) {
-            throw new Error("❌ No Equasis Data file found.");
+            throw new Error("No Equasis Data file found.");
         }
 
         const latestFile = pickLatestFile(fileLinks);
@@ -76,7 +85,7 @@ async function getLatestEquasisFileUrl() {
         console.log(`✅ Found latest Equasis Data URL: ${latestFile.url}`);
         return latestFile.url;
     } catch (error) {
-        console.error("❌ Error scraping page:", error.message);
+        reportProblem(`Error scraping page: ${error.message}`);
         return null;
     }
 }
@@ -96,9 +105,10 @@ async function downloadFile(url, outputPath) {
         return new Promise((resolve, reject) => {
             writer.on("finish", resolve);
             writer.on("error", reject);
+            response.data.on("error", reject); // pipe() does not pass on a broken connection
         });
     } catch (error) {
-        console.error("❌ Error downloading file:", error.message);
+        reportProblem(`Error downloading file: ${error.message}`);
     }
 }
 
@@ -114,12 +124,12 @@ async function extractZip(zipPath, outputDir) {
         const csvFile = files.find((file) => file.endsWith(".csv"));
 
         if (!csvFile) {
-            throw new Error("❌ No CSV file found in ZIP.");
+            throw new Error("No CSV file found in ZIP.");
         }
 
         return path.join(outputDir, csvFile);
     } catch (error) {
-        console.error("❌ Error extracting ZIP file:", error.message);
+        reportProblem(`Error extracting ZIP file: ${error.message}`);
         return null;
     }
 }
@@ -304,7 +314,7 @@ async function saveToDatabase(data) {
         return true;
     } catch (error) {
         await client.query("ROLLBACK;"); // Rollback in case of error
-        console.error("❌ Error saving to database:", error.message);
+        reportProblem(`Error saving to database: ${error.message}`);
         return false;
     } finally {
         client.release();
@@ -329,7 +339,22 @@ const MIN_SHIPS = 50000;
 function hasEnoughShips(data) {
     const ships = pickLatestRecords(data).length;
     if (ships >= MIN_SHIPS) return true;
-    console.error(`❌ Only ${ships} ships in the file, expected at least ${MIN_SHIPS}. Keeping the current data.`);
+    reportProblem(`Only ${ships} ships in the file, expected at least ${MIN_SHIPS}. Keeping the current data.`);
+    return false;
+}
+
+// IACS publishes about once a week. When its page or file names change, the import can keep finding an old file
+// and save it without any error, so the age of the data is checked too.
+const MAX_DATA_AGE_DAYS = 21;
+
+function hasRecentData(data, now = new Date()) {
+    const newest = data.reduce((max, r) => {
+        const stamp = sortableDate(r.update_date);
+        return stamp > max ? stamp : max;
+    }, "");
+    const today = now.toISOString().slice(0, 10).replace(/-/g, "");
+    if (newest !== "" && daysBetween(newest, today) <= MAX_DATA_AGE_DAYS) return true;
+    reportProblem(`The newest file found is old: its latest date is ${formatDate(newest) || "missing"}.`);
     return false;
 }
 
@@ -351,6 +376,7 @@ async function run() {
         console.log(`📊 Parsed ${parsedData.length} records from CSV.`);
 
         saved = hasEnoughShips(parsedData) && (await saveToDatabase(parsedData));
+        if (saved) hasRecentData(parsedData); // only a warning: the file is still the newest one found
         await cleanupFiles(zipPath, extractDir);
     }
     const end = performance.now();
@@ -358,28 +384,71 @@ async function run() {
     return saved;
 }
 
-// `node app.js --once`: refresh once and exit, for a scheduler such as a Railway cron service. The exit code
-// is 1 when nothing was refreshed, so the run shows up as failed. The time limit is there because a run that
-// never ends would make the scheduler skip the next ones.
-const ONCE_TIMEOUT_MS = 10 * 60 * 1000;
-
-async function runOnce() {
-    setTimeout(() => {
-        console.error("❌ The refresh took too long, giving up.");
-        process.exit(1);
-    }, ONCE_TIMEOUT_MS).unref();
-    const refreshed = await run().catch((error) => {
-        console.error("❌ Refresh failed:", error.message);
-        return false;
+// Reject when `promise` has not settled in time. The timer also keeps the process alive until then: a download
+// that breaks off can leave nothing else to wait for, and Node would exit with code 0.
+function withTimeout(promise, ms, message) {
+    let timer;
+    const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), ms);
     });
-    process.exit(refreshed ? 0 : 1);
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
-export { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, hasEnoughShips, saveToDatabase, parseCsv, run };
+const ALERT_TIMEOUT_MS = 15 * 1000;
+
+// Email the problems of this refresh to ALERT_EMAIL. Never throws: the exit code must still tell the result.
+async function sendAlert(refreshed) {
+    const { RESEND_API_KEY, ALERT_EMAIL, EMAIL_FROM } = process.env;
+    if (!RESEND_API_KEY || !ALERT_EMAIL) {
+        console.error("❌ No alert sent: RESEND_API_KEY or ALERT_EMAIL is not set.");
+        return;
+    }
+    const reasons = problems.length > 0 ? problems : ["No reason was reported."];
+    try {
+        const { error } = await withTimeout(new Resend(RESEND_API_KEY).emails.send({
+            from: EMAIL_FROM || "VesselClassFinder <hello@vesselclassfinder.com>",
+            to: ALERT_EMAIL,
+            subject: refreshed ? "Vessel data refresh found only old data" : "Vessel data refresh failed",
+            text: [
+                refreshed
+                    ? "The weekly vessel data refresh ran, but there may be a problem with the data:"
+                    : "The weekly vessel data refresh failed. The site and the API keep serving the previous data.",
+                "",
+                ...reasons.map((reason) => `- ${reason}`),
+                "",
+                "See the logs of the import service for details. To try again, run the import once more.",
+            ].join("\n"),
+        }), ALERT_TIMEOUT_MS, "the email service did not answer");
+        if (error) throw new Error(error.message);
+        console.log("📧 Alert email sent.");
+    } catch (error) {
+        console.error("❌ Could not send the alert email:", error.message);
+    }
+}
+
+// The time limit is there because a run that never ends would make the scheduler skip the next ones
+const ONCE_TIMEOUT_MS = 10 * 60 * 1000;
+
+// Refresh once and send an alert if anything went wrong. Returns whether the data was refreshed.
+async function refreshAndAlert(refresh = run, timeoutMs = ONCE_TIMEOUT_MS) {
+    problems.length = 0;
+    let refreshed = false;
+    try {
+        refreshed = await withTimeout(refresh(), timeoutMs, "it took too long, giving up");
+    } catch (error) {
+        reportProblem(`Refresh failed: ${error.message}`);
+    }
+    if (!refreshed || problems.length > 0) await sendAlert(refreshed);
+    return refreshed;
+}
+
+export { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, hasEnoughShips, hasRecentData, saveToDatabase, parseCsv, run, refreshAndAlert };
 
 if (process.env.NODE_ENV !== "test") {
     if (process.argv.includes("--once")) {
-        runOnce();
+        // `node app.js --once`: refresh once and exit, for a scheduler such as a Railway cron service. The exit
+        // code is 1 when nothing was refreshed, so the run shows up as failed.
+        refreshAndAlert().then((refreshed) => process.exit(refreshed ? 0 : 1));
     } else {
         // Execute the scraper immediately on startup, then every Sunday at 2:00 AM
         run();

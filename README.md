@@ -51,7 +51,8 @@ JWT_SECRET=your_jwt_secret
 ADMIN_API_KEY=long_random_secret      # enables POST /subscribe and GET /admin/usage-report (disabled if unset)
 IP_HASH_SALT=long_random_secret       # salt for request_log.ip_hash (no IP hash stored if unset)
 RAPIDAPI_PROXY_SECRET=...             # X-RapidAPI-Proxy-Secret from the RapidAPI provider dashboard; labels RapidAPI calls per subscriber
-RESEND_API_KEY=your_resend_key        # verification emails (skipped if unset)
+RESEND_API_KEY=your_resend_key        # verification emails and import alerts (skipped if unset)
+ALERT_EMAIL=you@example.com           # who gets an email when `npm run refresh` fails (needs RESEND_API_KEY)
 APP_URL=https://your-api-host         # base URL for /verify links
 SITE_URL=https://your-marketing-site  # links back to the signup page
 TELEGRAM_BOT_TOKEN=...                # signup and subscription notifications
@@ -122,7 +123,7 @@ To refresh once and exit, for example from a scheduler:
 npm run refresh
 ```
 
-It exits with code 1 when the data was not refreshed. A file with fewer than 50,000 ships is rejected, so a broken download never replaces the live table.
+It exits with code 1 when the data was not refreshed. A file with fewer than 50,000 ships is rejected, so a broken download never replaces the live table. With `ALERT_EMAIL` and `RESEND_API_KEY` set, it also sends an email when the refresh fails, or when the newest file it finds is more than 21 days old.
 
 ## Starting the API Server
 

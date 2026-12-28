@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 // Mock ALL external modules BEFORE importing app.js
 vi.mock("axios", () => ({ default: vi.fn() }));
@@ -41,7 +41,14 @@ vi.mock("pg", () => {
   return { default: { Pool, Client } };
 });
 
-const { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, hasEnoughShips, saveToDatabase, parseCsv, run } =
+const mockSendEmail = vi.fn();
+vi.mock("resend", () => ({
+  Resend: vi.fn(function () {
+    this.emails = { send: mockSendEmail };
+  }),
+}));
+
+const { formatDate, extractShipNameAndDate, findZipLinksInPayload, pickLatestFile, pickLatestRecords, hasEnoughShips, hasRecentData, saveToDatabase, refreshAndAlert } =
   await import("./app.js");
 
 // ─── formatDate ─────────────────────────────────────────────────────────────
@@ -332,5 +339,82 @@ describe("hasEnoughShips", () => {
 
   it("counts ships, not rows", () => {
     expect(hasEnoughShips(ships(30000, 2))).toBe(false);
+  });
+});
+
+// ─── hasRecentData ──────────────────────────────────────────────────────────
+describe("hasRecentData", () => {
+  const data = [{ update_date: "01/09/26" }, { update_date: "17/12/26" }, { update_date: "" }];
+
+  it("judges the file by its newest row, allowing three weeks", () => {
+    expect(hasRecentData(data, new Date("2027-01-07T02:00:00Z"))).toBe(true);
+    expect(hasRecentData(data, new Date("2027-01-08T02:00:00Z"))).toBe(false);
+  });
+
+  it("rejects a file without any date", () => {
+    expect(hasRecentData([{ update_date: "" }], new Date("2027-01-07T02:00:00Z"))).toBe(false);
+  });
+});
+
+// ─── refreshAndAlert ────────────────────────────────────────────────────────
+describe("refreshAndAlert", () => {
+  const oldData = [{ update_date: "01/09/26" }];
+
+  beforeEach(() => {
+    mockSendEmail.mockReset().mockResolvedValue({ data: { id: "1" }, error: null });
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("ALERT_EMAIL", "owner@example.com");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("sends nothing when the refresh worked", async () => {
+    expect(await refreshAndAlert(async () => true)).toBe(true);
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  it("emails the reason when nothing was refreshed", async () => {
+    expect(await refreshAndAlert(async () => hasEnoughShips([]))).toBe(false);
+    expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    const email = mockSendEmail.mock.calls[0][0];
+    expect(email.to).toBe("owner@example.com");
+    expect(email.subject).toMatch(/failed/);
+    expect(email.text).toMatch(/Only 0 ships/);
+  });
+
+  it("emails when the refresh throws", async () => {
+    expect(await refreshAndAlert(async () => { throw new Error("boom"); })).toBe(false);
+    expect(mockSendEmail.mock.calls[0][0].text).toMatch(/boom/);
+  });
+
+  it("gives up on a refresh that never ends, and emails", async () => {
+    expect(await refreshAndAlert(() => new Promise(() => {}), 20)).toBe(false);
+    expect(mockSendEmail.mock.calls[0][0].text).toMatch(/took too long/);
+  });
+
+  it("warns when the refresh worked but the file is old", async () => {
+    expect(await refreshAndAlert(async () => { hasRecentData(oldData); return true; })).toBe(true);
+    expect(mockSendEmail.mock.calls[0][0].subject).toMatch(/old data/);
+  });
+
+  it("does not repeat the problems of an earlier run", async () => {
+    await refreshAndAlert(async () => hasEnoughShips([]));
+    await refreshAndAlert(async () => true);
+    expect(mockSendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the result when the email cannot be sent", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockSendEmail.mockResolvedValueOnce({ data: null, error: { message: "invalid key" } });
+    expect(await refreshAndAlert(async () => false)).toBe(false);
+    mockSendEmail.mockRejectedValueOnce(new Error("offline"));
+    expect(await refreshAndAlert(async () => false)).toBe(false);
+    expect(log.mock.calls.flat().join("\n")).toMatch(/invalid key[\s\S]*offline/);
+    log.mockRestore();
+  });
+
+  it("only logs when the alert is not set up", async () => {
+    vi.stubEnv("ALERT_EMAIL", "");
+    expect(await refreshAndAlert(async () => false)).toBe(false);
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });
